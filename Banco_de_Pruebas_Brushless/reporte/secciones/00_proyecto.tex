@@ -1,0 +1,31 @@
+% GENERADO desde LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{Banco de pruebas para motores brushless (ESP32-S3)}
+
+
+Banco para caracterizar motores brushless con hélice. Mide empuje, torque, RPM, voltaje, corriente, potencia eléctrica y mecánica, eficiencia y gf/W. El motor se controla desde el celular con una página web que sirve la propia ESP32 por su red WiFi.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Carpeta & Contenido \\ \hline
+\texttt{01\_firmware\_ESP32/\allowbreak{}} & Firmware v3: núcleo común en C, versión Arduino, versión ESP-IDF y SITL \\ \hline
+\texttt{02\_pagina\_web/\allowbreak{}} & Página con placa simulada para verla sin la ESP32 \\ \hline
+\texttt{03\_diseno\_3D/\allowbreak{}} & Estructura imprimible v3 (CadQuery, STL, STEP) \\ \hline
+\texttt{04\_instructivo\_SolidWorks\_figuras/\allowbreak{}} & Figuras del diseño anterior en SolidWorks \\ \hline
+\texttt{05\_codigo\_fuente\_y\_pruebas/\allowbreak{}} & Fuente de la página web y \texttt{build.py} \\ \hline
+\texttt{06\_versiones\_anteriores/\allowbreak{}} & v0 serial, v1 web, v2 monolítica \\ \hline
+\texttt{reporte/\allowbreak{}} & Reporte de estadías en LaTeX, generado desde estos LEEME \\ \hline
+\texttt{PROGRESO.md} & Qué está hecho y qué falta \\ \hline
+\end{tabularx}\end{center}
+
+\subsection{Uso rápido}
+
+\begin{enumerate}
+\item Edita pines y límites en \texttt{01\_firmware\_ESP32/\allowbreak{}comun/\allowbreak{}banco\_config.h}.
+\item \texttt{python 05\_codigo\_fuente\_y\_pruebas/\allowbreak{}build.py} copia el núcleo y la página a los dos firmwares.
+\item \texttt{python 01\_firmware\_ESP32/\allowbreak{}sitl/\allowbreak{}correr\_sitl.py} corre las pruebas en la PC. Deben salir 0 fallas.
+\item Carga \textbf{uno} de los dos firmwares, Arduino o ESP-IDF.
+\item Conéctate a la red \texttt{BANCO\_MOTORES} (contraseña en \texttt{banco\_config.h}) y abre \texttt{192.168.4.1}.
+\end{enumerate}
+
+\subsection{Estado}
+
+El firmware está validado con SITL y compila en Arduino y en ESP-IDF. \textbf{Todavía no se prueba con hardware real.} En la primera prueba: sin hélice, con el ESC sin batería de potencia, y calibrando las celdas con pesos conocidos.

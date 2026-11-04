@@ -1,0 +1,30 @@
+% GENERADO desde 05_codigo_fuente_y_pruebas/LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{Fuentes de la página y herramientas}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Uso \\ \hline
+\texttt{pagina.html} & \textbf{Fuente única} de la página web (HTML + CSS + JS, sin dependencias externas) \\ \hline
+\texttt{mock.js} & Placa simulada en JS para la demo de \texttt{02\_pagina\_web} \\ \hline
+\texttt{build.py} & Copia \texttt{comun/\allowbreak{}} al sketch, genera \texttt{pagina.h} (Arduino) y \texttt{esp-idf/\allowbreak{}main/\allowbreak{}pagina.html}, y regenera la demo \\ \hline
+\texttt{shot.py} & Toma capturas de la página (en \texttt{capturas\_pagina/\allowbreak{}}) \\ \hline
+\end{tabularx}\end{center}
+
+Después de editar \texttt{pagina.html} o cualquier archivo de \texttt{01\_firmware\_ESP32/\allowbreak{}comun/\allowbreak{}}:
+\begin{lstlisting}
+python build.py
+\end{lstlisting}
+
+\subsection{API que usa la página}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Ruta & Respuesta \\ \hline
+\texttt{/\allowbreak{}monitor} & Lecturas en vivo (cada 200 ms; también sirve de latido para el failsafe) \\ \hline
+\texttt{/\allowbreak{}estado} & Red, flash, calibración y configuración \\ \hline
+\texttt{/\allowbreak{}cmd?op=arm|\allowbreak{}disarm|\allowbreak{}thr|\allowbreak{}estop|\allowbreak{}start|\allowbreak{}stop|\allowbreak{}tarar|\allowbreak{}borrar} & Comandos \\ \hline
+\texttt{/\allowbreak{}barrido?op=start|\allowbreak{}stop} & Barrido automático \\ \hline
+\texttt{/\allowbreak{}resultados} & Puntos del barrido \\ \hline
+\texttt{/\allowbreak{}config?brazo=\&ppr=\&ina=\&imax=\&vmin=\&inv=} & Ajustes (todo o nada) \\ \hline
+\texttt{/\allowbreak{}calibrar?celda=\&peso=} & Calibración con masa conocida \\ \hline
+\texttt{/\allowbreak{}descargar?f=tel|\allowbreak{}bar} & CSV de telemetría o de barrido \\ \hline
+\end{tabularx}\end{center}

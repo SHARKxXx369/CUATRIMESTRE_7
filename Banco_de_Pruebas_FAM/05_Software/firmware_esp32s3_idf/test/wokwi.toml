@@ -1,0 +1,5 @@
+# Configuración de Wokwi para la prueba automática (ver ejecutar_autoprueba.ps1)
+[wokwi]
+version = 1
+firmware = '../build_autoprueba/flasher_args.json'
+elf = '../build_autoprueba/banco_empuje.elf'

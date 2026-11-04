@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pyyaml>=6.0
+# Procesamiento de ULog (pestaña Datos).
+# numpy < 2: misma ABI que el numpy de apt con el que está compilado ROS 2 Jazzy (Ubuntu 24.04).
+numpy>=1.24,<2
+matplotlib>=3.6
+pyulog>=1.0

@@ -1,0 +1,46 @@
+% GENERADO desde 03_diseno_3D/LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{Banco de pruebas v3 (imprimible) --- guía rápida}
+
+
+Ejes: X = eje del motor/empuje, Y = vertical, Z = lateral. Unidades en mm.
+Todo es paramétrico: \texttt{fuente/\allowbreak{}banco\_cad.py} (cambia \texttt{P[...]}, vuelve a correr \texttt{export.py}).
+
+\subsection{Cómo funciona (3 ideas)}
+\begin{enumerate}
+\item Empuje: 1 celda VERTICAL en la torre. El bloque cuelga de su extremo libre; el eje del motor (Y=80) coincide con la altura de los tornillos del bloque (Y 75--87).
+\item Torque: 2 celdas HORIZONTALES a Z = $\pm$35 mm del eje. Torque = (F\_A - F\_B)$\cdot$35 mm. El peso, el empuje y la deriva térmica son iguales en las dos y se restan.
+\item Topes: 0,5 mm de luz en cada dirección. Protegen las celdas de golpes (una celda de 10 kg se daña con \textasciitilde{}150 \% de sobrecarga).
+\end{enumerate}
+
+\subsection{Ver \texttt{imagenes/\allowbreak{}} y \texttt{stl/\allowbreak{}} (impresión) / \texttt{step/\allowbreak{}} + \texttt{ensamble\_banco\_v3.step} (SolidWorks)}
+
+\subsection{Verificado por software (CadQuery/OpenCascade)}
+\begin{itemize}
+\item 12 piezas = sólidos válidos. Sin choques entre piezas (solo el imán dentro de la campana y el eje en el buje, intencionales).
+\item Zonas de flexión de las 3 celdas libres de material (margen 4 mm).
+\item Luz de topes de torque = 0,50 mm; bloque--torre = 5,7 mm sin contacto (la carga solo pasa por las celdas). NO verificado: ajuste real de la celda (medir con calibrador: largo 80, ancho/alto 12,7, agujeros a 5 y 17 mm) ni las holguras de TU impresora.
+\end{itemize}
+
+\subsection{Impresión (estimado; ajusta a tu máquina)}
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|X|}\hline
+\rowcolor{gray!15}Pieza & Material & Orientación & Perímetros / relleno \\ \hline
+02 Torre, 03 Bloque, 04 Placa & PETG (ASA si el motor pasa de \textasciitilde{}25 A) & Torre: sobre la cara trasera. Bloque: plano. Placa: sobre su cara trasera (no hacia el motor) & 4 / 40 \% \\ \hline
+05, 06, 07 Topes & PETG & ACOSTADOS (el poste largo sobre su costado) & 4 / 60 \% \\ \hline
+08 Soporte RPM & PETG/PLA & Acostado & 3 / 40 \% \\ \hline
+09 Charola, 10 Pies & PLA & Plano & 3 / 20 \% \\ \hline
+01 Base (230$\times$220) & NO imprimir si tu cama < 235 mm: usa MDF/triplay 12 mm o placa de aluminio con la misma rejilla de M5 cada 20 mm & --- & --- \\ \hline
+11, 12 Calibración & PLA & Plano / acostado & 3 / 50 \% \\ \hline
+\end{tabularx}\end{center}
+Tornillería: M5 $\times$(base, celdas), M4 + insertos térmicos en topes, M3 patrón de motor.
+
+\subsection{Prototipo conceptual v4 en SolidWorks 2026}
+
+La carpeta \texttt{solidworks\_v4\_prototipo/\allowbreak{}} tiene 16 piezas y un ensamble de 20 componentes, generados con \texttt{fuente/\allowbreak{}sw\_prototipo.py}. Es una propuesta para evaluar; no reemplaza a v3 ni está lista para fabricar.
+
+\begin{itemize}
+\item Etapa de empuje: carro sobre dos flexiones paralelas de 1 mm y celda de 10 kg.
+\item Etapa de torque: eje concéntrico al motor, brazo de 20 mm y dos celdas de 5 kg.
+\item Eje del motor a 190 mm de altura; la hélice de 8 pulgadas libra la base por unos 78 mm.
+\end{itemize}
+
+Falta: rodamientos, tornillería, topes, sujeción de las flexiones, cables, mampara, relaciones de posición, simulación y medir las piezas reales. Si se adopta, el brazo del firmware debe pasar a 2 cm.

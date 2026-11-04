@@ -1,0 +1,16 @@
+Comment,Designator,Footprint,JLCPCB Part #
+47uF 50V,C1,CP_Radial_D6.3mm_P2.50mm,
+47uF 16V,C2,CP_Radial_D6.3mm_P2.50mm,
+100nF,"C3,C4,C5",C_Disc_D5.0mm_W2.5mm_P5.00mm,
+1N5819,"D1,D2",D_DO-41_SOD81_P10.16mm_Horizontal,C402218
+P6KE30A,D3,D_DO-15_P12.70mm_Horizontal,C2848301
+Verde,D4,LED_D3.0mm,
+MF-RHT050 (0.5A),F1,Fuse_Bourns_MF-RHT050,
+Terminal block 2P 5.08mm,J1,"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+JST B5B-XH-A,"J10,J11,J12",JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,C157991
+Male header 1x6 2.54mm,J13,PinHeader_1x06_P2.54mm_Vertical,
+Female header 1x22 2.54mm,"J2,J3",PinSocket_1x22_P2.54mm_Vertical,
+Female header 1x4 2.54mm,"J4,J5,J6",PinSocket_1x04_P2.54mm_Vertical,C2718488
+Female header 1x6 2.54mm,"J7,J8,J9",PinSocket_1x06_P2.54mm_Vertical,C40877
+1k,R1,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,
+TSR 1-2450,U1,Converter_DCDC_TRACO_TSR-1_THT,C6886877

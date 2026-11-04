@@ -1,0 +1,56 @@
+# Step_Test.YAML — Corrida B: fugoide (doublet largo + recuperacion larga)
+/**:
+    ros__parameters:
+        # --- Disparo y secuencia ---
+        trigger_source: "time"
+        step_variable: "surface_doublet"
+        settle_duration_s: 5.0
+        cruise_between_steps_s: 10.0
+        trigger_step: false
+
+        # --- Doublet en el elevador ---
+        enable_surface_doublet: true          # false en el primer banco (sin mover el servo)
+        surface_doublet_surface: "elevator"
+        surface_doublet_amplitude: 0.03       # menor: el pulso largo acumula mas cambio de altura
+        surface_doublet_half_duration_s: 2.0  # pico en 1.17 rad/s, cerca de ω_ph ≈ 0.99
+        surface_doublet_recovery_s: 15.0      # ≥ 2·T_ph = 12.7 s (Lanchester, V = 14)
+        actuator_baseline_timeout_s: 0.5
+        elevator_servo_index: 2               # verificar físicamente (Actuator 3)
+
+        # --- Trim antes de excitar ---
+        airspeed_baseline_mps: 14.0
+        airspeed_step_amplitude_mps: 0.0      # sin escalón de velocidad: V1 = V0 en el dimensionado
+        trim_airspeed_tolerance_mps: 0.5
+        trim_pitch_rate_tolerance_rad_s: 0.015
+        trim_roll_rate_tolerance_rad_s: 0.02
+        trim_yaw_rate_tolerance_rad_s: 0.02
+        trim_roll_tolerance_deg: 5.0
+        trim_hold_duration_s: 2.0
+        trim_wait_timeout_s: 15.0
+        trim_filter_tau_s: 0.5                # media exponencial de V, p, q, r, φ antes de comparar
+        trim_rate_spike_factor: 4.0           # aborta la espera si |p|,|q|,|r| > 4·tolerancia (0 = off)
+
+        # --- Óvalo ---
+        oval_turn_radius_m: 60.0              # φ ≈ 18.4°, n ≈ 1.05 a 14 m/s
+        oval_straight_length_m: 0.0
+        auto_size_oval_straight: true
+        oval_length_margin_m: 50.0            # cubre V·trim_hold = 28 m y algo de espera extra
+        path_lookahead_m: 25.0
+        path_correction_gain: 1.5
+        turn_completion_tolerance_m: 8.0
+        turn_timeout_s: 30.0                  # πR/V = 13.5 s
+        use_turn_lateral_accel_ff: true
+        max_turn_lateral_accel_mps2: 5.0
+
+        # --- Límites y watchdogs (valores del código) ---
+        airspeed_min_mps: 12.0
+        airspeed_max_mps: 22.0
+        position_message_timeout_s: 1.0
+        position_valid_timeout_s: 2.0
+        airspeed_timeout_s: 1.0
+        angular_velocity_timeout_s: 0.5
+        attitude_timeout_s: 0.5
+        heading_timeout_s: 1.0
+        vehicle_status_timeout_s: 1.0
+        hold_retry_period_s: 0.5
+        hold_transition_timeout_s: 5.0

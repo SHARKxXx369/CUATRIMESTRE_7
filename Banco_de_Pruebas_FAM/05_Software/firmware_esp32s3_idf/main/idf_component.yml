@@ -1,0 +1,5 @@
+## Dependencias descargadas por el IDF Component Manager
+dependencies:
+  idf: ">=6.0"
+  # Sistema de archivos tolerante a cortes de energía para los CSV
+  joltwallet/littlefs: "^1.22.3"

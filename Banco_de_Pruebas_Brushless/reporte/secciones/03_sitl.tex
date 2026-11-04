@@ -1,0 +1,55 @@
+% GENERADO desde 01_firmware_ESP32/sitl/LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{SITL (Software-In-The-Loop)}
+
+
+El SITL compila el núcleo real del firmware (\texttt{comun/\allowbreak{}banco\_core.c}) en la PC y lo conecta a un \textbf{modelo físico} del banco en lugar de a los sensores. El tiempo es virtual (1 ms por paso), así que 60 s de prueba corren en milisegundos.
+
+\subsection{Modelo de la planta}
+
+\begin{itemize}
+\item Motor 2212 de \textasciitilde{}920 KV en 4S con hélice de 10": \texttt{rpm = 11800 $\cdot$ (thr/\allowbreak{}50)\textasciicircum{}0.92 $\cdot$ V/\allowbreak{}16.6}, con una constante de tiempo de 0.15 s.
+\item Empuje \texttt{k\_T $\cdot$ rpm$^2$} y torque \texttt{k\_Q $\cdot$ rpm$^2$}; eficiencia motor+ESC de 60 \%.
+\item Batería de 16.6 V con resistencia interna de 35 m$\Omega$ (el voltaje cae con la carga).
+\item HX711 a 10 SPS con offset, factor real distinto al del firmware y ruido de $\pm$40 cuentas.
+\item FZ0430 y ACS758 entregados como milivoltios con ruido, igual que los lee el ADC. Sensor de RPM con pulsos de tiempo interpolado.
+\item Fallas que se pueden inyectar: celda desconectada, picos, escalones de carga, corriente extra, ADC sin lectura válida, batería baja y flash llena.
+\end{itemize}
+
+\subsection{Uso}
+
+\begin{lstlisting}
+python correr_sitl.py            # pruebas automáticas
+python correr_sitl.py --dll      # también compila build/banco_sitl.dll
+python servidor_sitl.py          # página real en http://127.0.0.1:8765
+\end{lstlisting}
+
+\subsection{Escenarios (167 verificaciones)}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Escenario & Qué verifica \\ \hline
+Arranque & Celdas listas, tara, brazo 3.5 cm, desarmado \\ \hline
+Armado y límite & Throttle sin armar rechazado, recorte al 50 \%, valores no numéricos \\ \hline
+Rampa & 20 \% a 1 s, 40 \% a 2.2 s, bajada inmediata \\ \hline
+Calibración & Factor dentro de 0.5 \% del real, guardado en NVS, celda inválida o muerta \\ \hline
+Medición a 40 \% & RPM < 1 \%, empuje < 3 \%, torque < 5 \%, V e I < 1 \%, eficiencia \\ \hline
+RPM baja & Precisión a 4 \% de throttle, regreso a 0 \\ \hline
+Failsafe & No para antes de 3 s; sí para después, con aviso \\ \hline
+Sobrecorriente & Ignora un pico de 150 ms; para con uno sostenido \\ \hline
+Voltaje bajo & Para cuando la batería cae \\ \hline
+Barrido 10--50 \% & 5 puntos, empuje creciente y cercano al real, CSV y grabación ligada \\ \hline
+PARO en barrido & Corte inmediato, puntos conservados, parámetros inválidos rechazados \\ \hline
+Filtro de picos & Rechaza un pico de 8 kg; acepta un cambio real de 8 kg \\ \hline
+Grabación & \textasciitilde{}20 líneas/s, corte de celda reportado, descarga bloqueada mientras graba \\ \hline
+Flash llena & Detiene la grabación con aviso \\ \hline
+Configuración & Todo o nada, JSON escapado, ruta desconocida \\ \hline
+ADC sin lectura válida & Ignora un fallo de 150 ms; para el motor con uno sostenido \\ \hline
+ACS758 & Cero automático, cable invertido sin perder el límite, sensor mal conectado \\ \hline
+BME280 & Compensación contra el ejemplo de la hoja de datos: 25.08 °C y 100 653 Pa \\ \hline
+Ambiente & Densidad, empuje normalizado, columnas del CSV; una falla del sensor no para el motor \\ \hline
+\end{tabularx}\end{center}
+
+\textbf{Prueba de mutación:} si se reintroduce el brazo de 5 cm de v2 y se desactiva el failsafe, el SITL reporta 5 fallas. Es decir, las pruebas sí detectan errores reales.
+
+\subsection{Límites}
+
+El SITL no reproduce tiempos reales de I2C, HX711 y WiFi, ni el ruido eléctrico del ESC, ni la rigidez de la estructura. Tampoco prueba la capa de hardware (\texttt{sensores.c}, \texttt{red\_web.c}); esa se valida en la placa.

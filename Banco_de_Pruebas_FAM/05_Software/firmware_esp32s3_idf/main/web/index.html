@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banco de Empuje</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --fondo: #121212; --tarjeta: #1e1e1e; --celda: #2a2a2a; --borde: #333;
+    --texto: #f2f2f2; --tenue: #9e9e9e; --acento: #00bcd4;
+    --ok: #4caf50; --error: #f44336; --aviso: #ff9800;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--fondo); color: var(--texto);
+         font-family: system-ui, Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  h1 { font-size: 1.3em; margin: 0; color: var(--acento); }
+  h2 { font-size: 1em; margin: 0 0 12px; color: var(--acento); }
+  .tarjeta { background: var(--tarjeta); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .chip { font-size: .8em; padding: 4px 10px; border-radius: 99px; background: var(--celda); color: var(--tenue); }
+  .chip.ok { color: var(--ok); } .chip.error { color: var(--error); } .chip.grabando { color: #fff; background: var(--error); }
+  .empuje { font-size: 2.8em; font-weight: bold; text-align: center; color: var(--ok); font-variant-numeric: tabular-nums; }
+  .sub { text-align: center; color: var(--tenue); font-variant-numeric: tabular-nums; }
+  canvas { width: 100%; height: 140px; display: block; margin-top: 12px; background: #181818; border-radius: 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .celda { background: var(--celda); border-radius: 8px; padding: 10px 6px; text-align: center; }
+  .celda b { color: var(--acento); display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .celda .val { font-size: 1.3em; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .punto { width: 10px; height: 10px; border-radius: 50%; background: var(--error); display: inline-block; }
+  .punto.ok { background: var(--ok); }
+  .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { border: 0; border-radius: 6px; padding: 10px 14px; font-weight: bold; font-size: .95em;
+           cursor: pointer; background: var(--acento); color: #000; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.verde { background: var(--ok); color: #fff; } button.rojo { background: var(--error); color: #fff; }
+  button.naranja { background: var(--aviso); color: #fff; } button.chico { padding: 6px 10px; font-size: .8em; }
+  input { border: 1px solid var(--borde); background: #111; color: var(--texto); border-radius: 6px; padding: 9px; font-size: .95em; }
+  input[type=number] { width: 100%; margin: 6px 0; text-align: center; }
+  #nombre { flex: 1; min-width: 140px; }
+  .estado { margin-top: 10px; color: var(--tenue); font-size: .9em; font-variant-numeric: tabular-nums; }
+  .factor { font-size: .75em; color: var(--tenue); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9em; }
+  td { padding: 6px 4px; border-bottom: 1px solid var(--borde); }
+  td.num { text-align: right; color: var(--tenue); white-space: nowrap; }
+  td.acc { text-align: right; white-space: nowrap; }
+  .barra { height: 6px; background: var(--celda); border-radius: 3px; overflow: hidden; margin: 6px 0 12px; }
+  .barra div { height: 100%; background: var(--acento); width: 0; }
+  #log { font-size: .8em; color: var(--tenue); max-height: 180px; overflow-y: auto; }
+  #log div { padding: 3px 0; border-bottom: 1px solid #222; }
+  #log .error { color: var(--error); } #log .ok { color: var(--ok); }
+  .vacio { color: var(--tenue); text-align: center; padding: 8px; }
+  @media (max-width: 420px) { .empuje { font-size: 2.2em; } .celda .val { font-size: 1.1em; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Banco de Empuje</h1>
+    <span class="chip" id="conexion">Conectando...</span>
+  </header>
+
+  <section class="tarjeta">
+    <div class="empuje" id="empuje">--</div>
+    <div class="sub"><span id="total">Total: -- kg</span> &middot; <span id="hz">-- Hz</span></div>
+    <canvas id="grafica"></canvas>
+    <div class="grid3" style="margin-top:12px">
+      <div class="celda"><b><span class="punto" id="punto1"></span>C1</b><div class="val" id="c1">--</div></div>
+      <div class="celda"><b><span class="punto" id="punto2"></span>C2</b><div class="val" id="c2">--</div></div>
+      <div class="celda"><b><span class="punto" id="punto3"></span>C3</b><div class="val" id="c3">--</div></div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Ensayo</h2>
+    <div class="fila">
+      <input id="nombre" maxlength="24" placeholder="Nombre opcional (ej. 34x12_PULL)">
+      <button class="verde" id="btnIniciar" onclick="iniciar()">Iniciar</button>
+      <button class="rojo" id="btnDetener" onclick="detener()" disabled>Detener</button>
+    </div>
+    <div class="estado" id="estadoEnsayo">Detenido</div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Tara y calibración</h2>
+    <div class="fila" style="margin-bottom:12px">
+      <button onclick="tarar(0, this)">Tarar las 3 celdas</button>
+    </div>
+    <div class="grid3">
+      <div class="celda"><b>C1</b>
+        <button class="chico" onclick="tarar(1, this)">Tarar</button>
+        <input type="number" id="peso1" step="0.001" min="0" placeholder="kg">
+        <button class="chico naranja" onclick="calibrar(1, this)">Calibrar</button>
+        <div class="factor" id="factor1"></div></div>
+      <div class="celda"><b>C2</b>
+        <button class="chico" onclick="tarar(2, this)">Tarar</button>
+        <input type="number" id="peso2" step="0.001" min="0" placeholder="kg">
+        <button class="chico naranja" onclick="calibrar(2, this)">Calibrar</button>
+        <div class="factor" id="factor2"></div></div>
+      <div class="celda"><b>C3</b>
+        <button class="chico" onclick="tarar(3, this)">Tarar</button>
+        <input type="number" id="peso3" step="0.001" min="0" placeholder="kg">
+        <button class="chico naranja" onclick="calibrar(3, this)">Calibrar</button>
+        <div class="factor" id="factor3"></div></div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="fila" style="justify-content:space-between">
+      <h2 style="margin:0">Ensayos guardados</h2>
+      <button class="chico" onclick="cargarEnsayos()">Actualizar</button>
+    </div>
+    <div class="estado" id="memoria">Memoria: --</div>
+    <div class="barra"><div id="barraMemoria"></div></div>
+    <table><tbody id="tablaEnsayos"><tr><td class="vacio">Cargando...</td></tr></tbody></table>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Eventos</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const HISTORIA_S = 30;          // segundos visibles en la gráfica
+const PERIODO_MS = 250;         // refresco del monitor
+let historia = [];              // [tiempo_ms, empuje_N]
+let fallosSeguidos = 0;
+let ultimoAviso = null;
+let grabandoAntes = false;
+
+function log(texto, clase) {
+  const linea = document.createElement('div');
+  linea.textContent = `[${new Date().toLocaleTimeString()}] ${texto}`;
+  if (clase) linea.className = clase;
+  $('log').prepend(linea);
+}
+
+async function api(ruta, metodo = 'GET') {
+  const r = await fetch(ruta, { method: metodo, cache: 'no-store' });
+  return r.json();
+}
+
+// Ejecuta una acción: deshabilita el botón mientras corre y muestra el resultado.
+async function accion(boton, ruta) {
+  if (boton) boton.disabled = true;
+  try {
+    const r = await api(ruta, 'POST');
+    log(r.mensaje, r.ok ? 'ok' : 'error');
+    return r.ok;
+  } catch (e) {
+    log('Sin respuesta de la placa. Revisa que sigas conectado a su red Wi-Fi.', 'error');
+    return false;
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
+function tarar(celda, boton) {
+  accion(boton, '/api/tarar?celda=' + celda);
+}
+
+async function calibrar(celda, boton) {
+  const peso = parseFloat($('peso' + celda).value);
+  if (!(peso > 0)) { log('Escribe el peso conocido en kg para C' + celda, 'error'); return; }
+  if (!confirm(`¿El peso de ${peso} kg ya está colocado sobre C${celda}?\n` +
+               `(La celda debe haberse tarado antes, sin carga.)`)) return;
+  log(`Calibrando C${celda} con ${peso} kg...`);
+  if (await accion(boton, `/api/calibrar?celda=${celda}&peso=${peso}`)) cargarEstado();
+}
+
+async function iniciar() {
+  const nombre = encodeURIComponent($('nombre').value.trim());
+  if (await accion($('btnIniciar'), '/api/ensayo/iniciar?nombre=' + nombre)) cargarEnsayos();
+}
+
+async function detener() {
+  if (await accion($('btnDetener'), '/api/ensayo/detener')) cargarEnsayos();
+}
+
+async function borrar(archivo) {
+  if (!confirm(`¿Borrar ${archivo} de la memoria de la placa? No se puede deshacer.`)) return;
+  if (await accion(null, '/api/borrar?archivo=' + encodeURIComponent(archivo))) cargarEnsayos();
+}
+
+function formatoBytes(b) {
+  return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+}
+
+async function cargarEstado() {
+  try {
+    const e = await api('/api/estado');
+    e.factores.forEach((f, i) => $('factor' + (i + 1)).textContent = 'factor ' + f.toFixed(2));
+    $('memoria').textContent = e.flash_ok
+      ? `Memoria: ${formatoBytes(e.flash_usado)} de ${formatoBytes(e.flash_total)}`
+      : 'Memoria flash no disponible: no se puede grabar';
+    $('barraMemoria').style.width = e.flash_total ? (100 * e.flash_usado / e.flash_total) + '%' : '0';
+    return e;
+  } catch (err) { return null; }
+}
+
+async function cargarEnsayos() {
+  try {
+    const lista = (await api('/api/ensayos')).archivos.sort((a, b) => b.nombre.localeCompare(a.nombre));
+    const tabla = $('tablaEnsayos');
+    tabla.innerHTML = '';
+    if (!lista.length) {
+      tabla.innerHTML = '<tr><td class="vacio">Aún no hay ensayos grabados</td></tr>';
+    }
+    for (const a of lista) {
+      const fila = tabla.insertRow();
+      fila.insertCell().textContent = a.nombre;
+      const tam = fila.insertCell(); tam.className = 'num'; tam.textContent = formatoBytes(a.bytes);
+      const acc = fila.insertCell(); acc.className = 'acc';
+      const bajar = document.createElement('button');
+      bajar.className = 'chico'; bajar.textContent = 'Descargar';
+      bajar.onclick = () => { window.location.href = '/api/descargar?archivo=' + encodeURIComponent(a.nombre); };
+      const quitar = document.createElement('button');
+      quitar.className = 'chico rojo'; quitar.textContent = 'Borrar'; quitar.style.marginLeft = '6px';
+      quitar.onclick = () => borrar(a.nombre);
+      acc.append(bajar, quitar);
+    }
+    cargarEstado();
+  } catch (err) { /* el monitor ya avisa si se perdió la conexión */ }
+}
+
+function dibujarGrafica() {
+  const c = $('grafica');
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  if (historia.length < 2) return;
+
+  const ahora = historia[historia.length - 1][0];
+  let min = Math.min(0, ...historia.map(p => p[1]));
+  let max = Math.max(1, ...historia.map(p => p[1]));
+  const margen = (max - min) * 0.1; min -= margen; max += margen;
+  const x = t => w - (ahora - t) / (HISTORIA_S * 1000) * w;
+  const y = v => h - (v - min) / (max - min) * h;
+
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1;     // línea de 0 N
+  ctx.beginPath(); ctx.moveTo(0, y(0)); ctx.lineTo(w, y(0)); ctx.stroke();
+  ctx.strokeStyle = '#4caf50'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  historia.forEach((p, i) => i ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1])));
+  ctx.stroke();
+  ctx.fillStyle = '#9e9e9e'; ctx.font = '11px system-ui';
+  ctx.fillText(max.toFixed(1) + ' N', 4, 12);
+  ctx.fillText(min.toFixed(1) + ' N', 4, h - 4);
+  ctx.fillText(`últimos ${HISTORIA_S} s`, w - 80, 12);
+}
+
+function mostrarConexion(ok) {
+  const chip = $('conexion');
+  chip.textContent = ok ? 'Conectado' : 'Sin conexión';
+  chip.className = 'chip ' + (ok ? 'ok' : 'error');
+}
+
+async function actualizarMonitor() {
+  try {
+    const d = await api('/api/monitor');
+    if (fallosSeguidos >= 3) log('Conexión recuperada.', 'ok');
+    fallosSeguidos = 0;
+
+    $('empuje').textContent = d.empuje.toFixed(2) + ' N';
+    $('total').textContent = 'Total: ' + d.total.toFixed(3) + ' kg';
+    $('hz').textContent = d.hz.toFixed(1) + ' Hz';
+    d.kg.forEach((v, i) => {
+      $('c' + (i + 1)).textContent = v.toFixed(3);
+      $('punto' + (i + 1)).className = 'punto' + (d.en_linea[i] ? ' ok' : '');
+    });
+
+    if (d.grabando) {
+      const chip = $('conexion'); chip.textContent = '● Grabando'; chip.className = 'chip grabando';
+      $('estadoEnsayo').textContent = `Grabando ${d.archivo} · ${d.duracion_s.toFixed(1)} s · ${d.muestras} muestras` +
+        (d.descartadas ? ` · ${d.descartadas} perdidas` : '');
+    } else {
+      mostrarConexion(true);
+      $('estadoEnsayo').textContent = d.archivo ? `Detenido. Último ensayo: ${d.archivo} (${d.muestras} muestras)` : 'Detenido';
+    }
+    $('btnIniciar').disabled = d.grabando;
+    $('btnDetener').disabled = !d.grabando;
+    if (grabandoAntes && !d.grabando) cargarEnsayos();
+    grabandoAntes = d.grabando;
+
+    if (ultimoAviso !== null && d.aviso_id !== ultimoAviso && d.aviso) log(d.aviso, 'error');
+    if (ultimoAviso === null && d.aviso) log('Último aviso de la placa: ' + d.aviso, 'error');
+    ultimoAviso = d.aviso_id;
+
+    const t = performance.now();
+    historia.push([t, d.empuje]);
+    while (historia.length && t - historia[0][0] > HISTORIA_S * 1000) historia.shift();
+    dibujarGrafica();
+  } catch (err) {
+    if (++fallosSeguidos === 3) {
+      mostrarConexion(false);
+      log('Se perdió la conexión con la placa. Reintentando...', 'error');
+    }
+  }
+  setTimeout(actualizarMonitor, PERIODO_MS);   // nunca se apilan peticiones
+}
+
+window.addEventListener('load', async () => {
+  const e = await cargarEstado();
+  if (e) log(`Conectado a ${e.ssid} (${e.ip}), firmware v${e.version}.`, 'ok');
+  else log('No se pudo leer el estado de la placa.', 'error');
+  cargarEnsayos();
+  actualizarMonitor();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco de Pruebas de Motores</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #121212; color: #ffffff; text-align: center; margin: 0; padding: 20px; }
+        .card { background-color: #1e1e1e; border-radius: 12px; padding: 20px; max-width: 600px; margin: 0 auto 16px auto; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h1 { color: #00bcd4; margin-bottom: 5px; }
+        h2 { color: #00bcd4; font-size: 1.1em; margin: 0 0 10px 0; text-align: left; }
+        .estado-bar { font-size: 0.85em; color: #aaa; margin: 10px 0; }
+        .estado-bar b { color: #fff; }
+        .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .tile { background: #2c2c2c; padding: 10px 6px; border-radius: 8px; }
+        .tile .lbl { font-size: 0.75em; color: #aaa; }
+        .tile .val { font-size: 1.5em; font-weight: bold; color: #4caf50; margin-top: 4px; }
+        .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 15px 0; }
+        .cell-card { background: #2c2c2c; padding: 12px 8px; border-radius: 8px; text-align: center; }
+        .cell-title { font-weight: bold; color: #00bcd4; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.9em; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: #f44336; }
+        .dot.ok { background: #4caf50; }
+        .cell-val { font-size: 1.4em; margin: 6px 0; }
+        .btn { background-color: #00bcd4; color: black; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; margin: 5px; }
+        .btn-small { padding: 7px 10px; font-size: 12px; margin: 3px 2px; }
+        .btn-danger { background-color: #f44336; color: white; }
+        .btn-success { background-color: #4caf50; color: white; }
+        .btn-warn { background-color: #ff9800; color: white; }
+        .btn-stop { background-color: #d50000; color: white; font-size: 20px; padding: 16px 30px; }
+        .btn:hover { opacity: 0.9; }
+        input[type=number] { width: 70px; padding: 6px; border-radius: 6px; border: none; margin-bottom: 6px; text-align: center; }
+        input[type=range] { width: 80%; }
+        .log { font-size: 0.8em; color: #aaa; text-align: left; max-height: 160px; overflow-y: auto; background: #181818; border-radius: 8px; padding: 8px; margin-top: 10px; }
+        .log div { margin-bottom: 3px; }
+        .separator { border: none; border-top: 1px solid #333; margin: 12px 0; }
+        .aviso { color: #ff9800; font-size: 0.85em; }
+        .cfg { text-align: left; font-size: 0.9em; }
+        .cfg label { display: inline-block; width: 60%; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>BANCO DE PRUEBAS</h1>
+        <p>Caracterización de motores brushless</p>
+
+        <div class="tiles">
+            <div class="tile"><div class="lbl">EMPUJE</div><div class="val" id="empuje">0.00 N</div></div>
+            <div class="tile"><div class="lbl">TORQUE</div><div class="val" id="torque">0.000 N·m</div></div>
+            <div class="tile"><div class="lbl">RPM</div><div class="val" id="rpm">0</div></div>
+            <div class="tile"><div class="lbl">VOLTAJE</div><div class="val" id="v">0.00 V</div></div>
+            <div class="tile"><div class="lbl">CORRIENTE</div><div class="val" id="i">0.00 A</div></div>
+            <div class="tile"><div class="lbl">POT. ELÉCTRICA</div><div class="val" id="pe">0.0 W</div></div>
+            <div class="tile"><div class="lbl">POT. MECÁNICA</div><div class="val" id="pm">0.0 W</div></div>
+            <div class="tile"><div class="lbl">EFICIENCIA</div><div class="val" id="ef">0.0 %</div></div>
+            <div class="tile"><div class="lbl">EMPUJE / POTENCIA</div><div class="val" id="gw">0.0 g/W</div></div>
+        </div>
+
+        <div class="estado-bar">Estado: <b id="estadoGrabacion">Detenido</b> &nbsp;|&nbsp; Muestras guardadas: <b id="muestras">0</b> &nbsp;|&nbsp; INA226: <b id="inaEstado">-</b></div>
+        <div class="aviso">Mantén esta pestaña visible: si se pierde el contacto con la página, el motor se detiene solo.</div>
+
+        <div>
+            <button class="btn" onclick="enviarCmd('tarar')">Tarar Todo</button>
+            <button class="btn btn-success" onclick="enviarCmd('start')">Iniciar Ensayo</button>
+            <button class="btn btn-danger" onclick="enviarCmd('stop')">Detener Ensayo</button>
+            <br>
+            <button class="btn btn-warn" onclick="window.location.href='/descargar'">Descargar Memoria (CSV)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Motor (ESC)</h2>
+        <div style="font-size:1.6em; margin:8px 0;">Throttle: <b id="thrLbl">0</b> %  <span style="font-size:0.5em;color:#aaa;">(real: <span id="thrReal">0</span> %)</span></div>
+        <input type="range" id="thr" min="0" max="50" step="1" value="0" oninput="thrMover(this.value)">
+        <br>
+        <button class="btn" onclick="thrPaso(-1)">&minus; 1 %</button>
+        <button class="btn" onclick="thrPaso(1)">+ 1 %</button>
+        <button class="btn btn-stop" onclick="paro()">PARO</button>
+        <div class="estado-bar">Control en vivo: el throttle se envía mientras mueves la barra (también con las flechas del teclado).</div>
+    </div>
+
+    <div class="card">
+        <h2>Celdas de Carga</h2>
+        <div class="grid3">
+            <div class="cell-card">
+                <div class="cell-title"><span class="dot" id="dot1"></span>C1 Empuje</div>
+                <div class="cell-val" id="c1">0.000</div>
+                <button class="btn btn-small" onclick="enviarCmd('tarar',1)">Tarar</button>
+                <hr class="separator">
+                <input type="number" step="0.001" id="peso1" placeholder="kg"><br>
+                <button class="btn btn-small btn-warn" onclick="calibrar(1)">Calibrar</button>
+            </div>
+            <div class="cell-card">
+                <div class="cell-title"><span class="dot" id="dot2"></span>C2 Torque A</div>
+                <div class="cell-val" id="c2">0.000</div>
+                <button class="btn btn-small" onclick="enviarCmd('tarar',2)">Tarar</button>
+                <hr class="separator">
+                <input type="number" step="0.001" id="peso2" placeholder="kg"><br>
+                <button class="btn btn-small btn-warn" onclick="calibrar(2)">Calibrar</button>
+            </div>
+            <div class="cell-card">
+                <div class="cell-title"><span class="dot" id="dot3"></span>C3 Torque B</div>
+                <div class="cell-val" id="c3">0.000</div>
+                <button class="btn btn-small" onclick="enviarCmd('tarar',3)">Tarar</button>
+                <hr class="separator">
+                <input type="number" step="0.001" id="peso3" placeholder="kg"><br>
+                <button class="btn btn-small btn-warn" onclick="calibrar(3)">Calibrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Configuración</h2>
+        <div class="cfg">
+            <label>Brazo de torque (cm, eje a celda)</label><input type="number" step="0.1" id="cfgBrazo"><br>
+            <label>Pulsos por vuelta (RPM)</label><input type="number" step="1" id="cfgPpr"><br>
+            <label>INA226 activo (0 = 2 mΩ, 1 = 10 mΩ)</label><input type="number" step="1" min="0" max="1" id="cfgIna"><br>
+        </div>
+        <button class="btn btn-warn" onclick="guardarCfg()">Guardar</button>
+        <div class="log" id="log"></div>
+    </div>
+
+    <script>
+/* SIMULACIÓN (solo para ver la página sin la placa): responde a fetch con datos inventados */
+(function(){
+  let t0 = Date.now(), thr = 0, rec = false, n = 0;
+  const j = o => Promise.resolve({ json: () => Promise.resolve(o) });
+  window.fetch = function(url){
+    const u = new URL(url, 'http://x');
+    const p = u.pathname, q = u.searchParams;
+    if (p === '/estado') return j({ip:'192.168.4.1', wifi_ok:true, fs_ok:true, ina0_ok:true, ina1_ok:false,
+        f1:-22822.33, f2:-22378.17, f3:-22674.34, thr_max:50, brazo:3.5, ppr:1, ina:0});
+    if (p === '/monitor') {
+      const k = thr/50, w = Math.sin((Date.now()-t0)/400)*0.01;
+      const c1 = 0.9*k+w, c2 = 0.12*k+w/3, c3 = -0.12*k-w/3;
+      const rpm = 9000*k, V = 14.8-0.4*k, I = 22*k, pe = V*I;
+      const tq = ((c2-c3)*9.80665)*0.035, pm = Math.abs(tq*rpm*2*Math.PI/60);
+      if (rec) n++;
+      return j({c1,c2,c3, empuje:c1*9.80665, torque:tq, rpm, v:V, i:I, pe, pm, ef: pe>1?pm/pe*100:0,
+        gw: pe>1?c1*1000/pe:0, thr, r1:true, r2:true, r3:false, ina:true, streaming:rec, muestras:n, aviso:''});
+    }
+    if (p === '/cmd') {
+      const op = q.get('op'); let m = 'Comando simulado: ' + op;
+      if (op === 'thr') { thr = Math.min(50, +q.get('val')); m = 'Throttle objetivo: ' + thr + ' %'; }
+      if (op === 'estop') { thr = 0; m = 'PARO: motor a 0.'; }
+      if (op === 'start') { rec = true; n = 0; m = 'Grabacion iniciada (simulada)'; }
+      if (op === 'stop') { rec = false; thr = 0; m = 'Ensayo detenido (simulado)'; }
+      return j({ok:true, mensaje:m});
+    }
+    return j({ok:true, mensaje:'Simulado: ' + p});
+  };
+})();
+</script>
+<script>
+        function log(msg) {
+            const el = document.getElementById('log');
+            const line = document.createElement('div');
+            const hora = new Date().toLocaleTimeString();
+            line.textContent = `[${hora}] ${msg}`;
+            el.prepend(line);
+        }
+
+        function cargarEstadoInicial() {
+            fetch('/estado')
+                .then(r => r.json())
+                .then(data => {
+                    log(data.wifi_ok ? ('WiFi listo. IP: ' + data.ip) : 'Advertencia: WiFi no inició correctamente.');
+                    log(data.fs_ok ? 'Memoria flash lista para grabar.' : 'ERROR: memoria flash no disponible, no se podrá grabar.');
+                    log('INA226 0x40: ' + (data.ina0_ok ? 'OK' : 'no responde') + ' | 0x41: ' + (data.ina1_ok ? 'OK' : 'no responde'));
+                    log('Factores -> C1: ' + data.f1.toFixed(2) + ', C2: ' + data.f2.toFixed(2) + ', C3: ' + data.f3.toFixed(2));
+                    document.getElementById('thr').max = data.thr_max;
+                    document.getElementById('cfgBrazo').value = data.brazo;
+                    document.getElementById('cfgPpr').value = data.ppr;
+                    document.getElementById('cfgIna').value = data.ina;
+                })
+                .catch(() => log('No se pudo obtener el estado inicial de la placa.'));
+        }
+
+        function enviarCmd(opcion, celda) {
+            let url = '/cmd?op=' + opcion;
+            if (celda) url += '&celda=' + celda;
+            fetch(url)
+                .then(r => r.json())
+                .then(data => log(data.mensaje))
+                .catch(err => log('Error de comando: ' + err));
+        }
+
+        // Throttle en vivo: se envía el valor de la barra cada ~100 ms mientras se mueve
+        // (solo el más reciente, sin acumular peticiones) y de nuevo al soltarla.
+        let thrPendiente = null, thrEnviando = false, thrUltimo = 0;
+        function thrMover(v) {
+            document.getElementById('thrLbl').innerText = v;
+            thrPendiente = parseInt(v);
+            thrEnviar();
+        }
+        function thrPaso(d) {
+            const el = document.getElementById('thr');
+            const v = Math.max(0, Math.min(parseInt(el.max), parseInt(el.value) + d));
+            el.value = v;
+            thrMover(v);
+        }
+        function thrEnviar() {
+            if (thrEnviando || thrPendiente === null) return;
+            const espera = 100 - (Date.now() - thrUltimo);
+            if (espera > 0) { setTimeout(thrEnviar, espera); return; }
+            const v = thrPendiente;
+            thrPendiente = null;
+            thrEnviando = true;
+            thrUltimo = Date.now();
+            fetch('/cmd?op=thr&val=' + v)
+                .then(r => r.json())
+                .catch(() => log('Sin respuesta al enviar throttle (si persiste, el motor se detiene solo).'))
+                .finally(() => { thrEnviando = false; thrEnviar(); });
+        }
+
+        function paro() {
+            thrPendiente = null;
+            document.getElementById('thr').value = 0;
+            document.getElementById('thrLbl').innerText = 0;
+            enviarCmd('estop');
+        }
+
+        function calibrar(celda) {
+            const peso = parseFloat(document.getElementById('peso' + celda).value);
+            if (!peso || peso <= 0) { log('Ingresa un peso válido en kg para C' + celda); return; }
+            log('Calibrando C' + celda + ' con ' + peso + ' kg...');
+            fetch('/calibrar?celda=' + celda + '&peso=' + peso)
+                .then(r => r.json())
+                .then(data => log(data.mensaje))
+                .catch(err => log('Error de calibración: ' + err));
+        }
+
+        function guardarCfg() {
+            const b = document.getElementById('cfgBrazo').value;
+            const p = document.getElementById('cfgPpr').value;
+            const n = document.getElementById('cfgIna').value;
+            fetch('/config?brazo=' + b + '&ppr=' + p + '&ina=' + n)
+                .then(r => r.json())
+                .then(data => log(data.mensaje))
+                .catch(err => log('Error al guardar configuración: ' + err));
+        }
+
+        let consultando = false;
+        setInterval(() => {
+            if (consultando) return;
+            consultando = true;
+            fetch('/monitor')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('c1').innerText = data.c1.toFixed(3);
+                    document.getElementById('c2').innerText = data.c2.toFixed(3);
+                    document.getElementById('c3').innerText = data.c3.toFixed(3);
+                    document.getElementById('empuje').innerText = data.empuje.toFixed(2) + " N";
+                    document.getElementById('torque').innerText = data.torque.toFixed(3) + " N·m";
+                    document.getElementById('rpm').innerText = data.rpm.toFixed(0);
+                    document.getElementById('v').innerText = data.v.toFixed(2) + " V";
+                    document.getElementById('i').innerText = data.i.toFixed(2) + " A";
+                    document.getElementById('pe').innerText = data.pe.toFixed(1) + " W";
+                    document.getElementById('pm').innerText = data.pm.toFixed(1) + " W";
+                    document.getElementById('ef').innerText = data.ef.toFixed(1) + " %";
+                    document.getElementById('gw').innerText = data.gw.toFixed(1) + " g/W";
+                    document.getElementById('thrReal').innerText = data.thr.toFixed(0);
+                    document.getElementById('dot1').className = 'dot' + (data.r1 ? ' ok' : '');
+                    document.getElementById('dot2').className = 'dot' + (data.r2 ? ' ok' : '');
+                    document.getElementById('dot3').className = 'dot' + (data.r3 ? ' ok' : '');
+                    document.getElementById('inaEstado').innerText = data.ina ? 'OK' : 'sin respuesta';
+                    document.getElementById('estadoGrabacion').innerText = data.streaming ? 'Grabando' : 'Detenido';
+                    document.getElementById('muestras').innerText = data.muestras;
+                    if (data.aviso) log(data.aviso);
+                })
+                .catch(() => {})
+                .finally(() => { consultando = false; });
+        }, 200);
+
+        window.addEventListener('load', cargarEstadoInicial);
+    </script>
+</body>
+</html>

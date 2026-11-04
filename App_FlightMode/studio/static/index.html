@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlightMode Studio</title>
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">FlightMode <span>Studio</span></div>
+  <label class="profile-pick">Perfil
+    <select id="profile"></select>
+  </label>
+  <div id="state-badge" class="badge state-unknown" title="Estado publicado por el nodo">
+    <span class="dot"></span><span class="label">sin datos</span>
+  </div>
+  <div class="spacer"></div>
+  <button id="btn-start-all" class="btn">▶ Iniciar perfil</button>
+  <button id="btn-stop-all" class="btn">■ Detener todo</button>
+  <button id="btn-abort" class="btn danger" title="ros2 service call &lt;nodo&gt;/abort">ABORTAR ensayo</button>
+</header>
+<div class="safety">La autoridad primaria es el RC: el switch de modo de la TX16S saca a la aeronave de StepTest. Este panel no arma ni cambia de modo, y ABORTAR depende del enlace de red.</div>
+
+<div id="alert-banner" class="alert-banner hidden" role="alert"></div>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="terminals">Terminales</button>
+  <button class="tab" data-tab="designer">Diseñador</button>
+  <button class="tab" data-tab="diag">Diagnóstico</button>
+  <button class="tab" data-tab="checklist">Checklist y ensayo</button>
+  <button class="tab" data-tab="data">Datos</button>
+  <button class="tab" data-tab="profiles">Perfiles</button>
+</nav>
+
+<main>
+  <section id="tab-terminals" class="panel active">
+    <div id="telemetry" class="telemetry"></div>
+    <div id="terminals" class="term-grid"></div>
+  </section>
+
+  <section id="tab-designer" class="panel">
+    <div class="designer">
+      <div class="designer-form">
+        <div class="toolbar">
+          <div class="file-info" id="params-file"></div>
+          <div class="toolbar-actions">
+            <button class="btn" id="btn-params-reload">Recargar</button>
+            <button class="btn primary" id="btn-params-save">Guardar YAML</button>
+            <button class="btn" id="btn-params-push" title="ros2 param set en el nodo vivo (sólo con el modo inactivo)">Aplicar en vivo</button>
+          </div>
+        </div>
+        <div id="params-msg" class="msg"></div>
+        <div id="params-form"></div>
+      </div>
+      <aside class="designer-preview">
+        <h3>Vista previa de la maniobra</h3>
+        <div class="preview-inputs">
+          <label><span>K [°/unidad]</span><input type="number" step="any" id="pv-k" value="100"></label>
+          <label><span>ω<sub>sp</sub> esperado [rad/s]</span><input type="number" step="any" id="pv-wsp" value="8"></label>
+          <label><span>V<sub>trim</sub> [m/s]</span><input type="number" step="any" id="pv-v" placeholder="= airspeed_baseline"></label>
+        </div>
+        <div class="chart-box"><div class="chart-title" id="ts-title">Entrada en el tiempo</div><canvas id="chart-time"></canvas><div class="tip" id="tip-time"></div></div>
+        <div class="chart-box"><div class="chart-title">Contenido espectral de la entrada |U(ω)| (normalizado)</div><canvas id="chart-freq"></canvas><div class="tip" id="tip-freq"></div></div>
+        <table class="metrics" id="metrics"></table>
+        <ul class="advice" id="advice"></ul>
+        <details class="cal" open>
+          <summary>Calibración del elevador δe = f(Δu<sub>servo</sub>)</summary>
+          <div id="cal-box"></div>
+        </details>
+      </aside>
+    </div>
+  </section>
+
+  <section id="tab-diag" class="panel">
+    <div class="toolbar"><div></div><button class="btn primary" id="btn-diag">Volver a comprobar</button></div>
+    <div id="diag-list" class="diag-list"></div>
+  </section>
+
+  <section id="tab-checklist" class="panel">
+    <div class="checklist-wrap">
+      <div>
+        <div class="toolbar"><h3>Checklist del perfil</h3><button class="btn" id="btn-check-reset">Reiniciar</button></div>
+        <ol id="checklist" class="checklist"></ol>
+      </div>
+      <div>
+        <h3>Registrar ensayo</h3>
+        <p class="muted">Crea <code>ensayo_NNN/</code> con <code>metadata.txt</code>, copia del YAML y carpetas <code>csv/ figures/ analysis/</code>. Los logs de cada terminal quedan en <code>logs/</code>.</p>
+        <textarea id="ensayo-notes" rows="8" placeholder="Viento, masa, CG, batería, observaciones…"></textarea>
+        <button class="btn primary" id="btn-ensayo">Registrar ensayo</button>
+        <div id="ensayo-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-data" class="panel">
+    <div class="data-wrap">
+      <div>
+        <div class="toolbar"><h3>ULog disponibles</h3>
+          <div class="toolbar-actions">
+            <label class="btn" title="Subir un .ulg descargado de la Pixhawk (QGC → Analyze → Log Download)">Subir .ulg
+              <input type="file" id="ulog-upload" accept=".ulg" hidden></label>
+            <button class="btn" id="btn-ulogs-reload">Actualizar</button>
+          </div>
+        </div>
+        <div class="file-info" id="ulog-dir"></div>
+        <label class="inline">Procesar en <select id="ulog-target"><option value="">ensayo nuevo</option></select></label>
+        <div id="ulog-msg" class="msg"></div>
+        <table class="ulog-table" id="ulog-table"></table>
+      </div>
+      <div>
+        <div class="toolbar"><h3>Ensayos procesados</h3></div>
+        <div class="file-info" id="ensayos-dir"></div>
+        <div id="ensayos-list" class="ensayos-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-profiles" class="panel">
+    <div class="toolbar">
+      <div class="file-info" id="profiles-path"></div>
+      <div class="toolbar-actions">
+        <button class="btn" id="btn-profiles-reload">Recargar</button>
+        <button class="btn primary" id="btn-profiles-save">Guardar</button>
+      </div>
+    </div>
+    <div id="profiles-msg" class="msg"></div>
+    <textarea id="profiles-text" class="code-edit" spellcheck="false"></textarea>
+  </section>
+</main>
+
+<div id="token-overlay" class="overlay hidden">
+  <form class="overlay-box" id="token-form">
+    <h3>Token de acceso</h3>
+    <p class="muted">Se muestra en la consola al iniciar el servidor (y en <code>~/.flightmode_studio_token</code>).</p>
+    <input id="token-input" autocomplete="off">
+    <button class="btn primary">Entrar</button>
+  </form>
+</div>
+
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/addon-fit.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+step_test_node:
+  ros__parameters:
+    trigger_source: "time" # service = control manual | time | rc | param = control por tiempo
+    step_variable: "surface_doublet" # Modos disponibles => airspeed | doublet | 
+
+    settle_duration_s: 6.0
+    step_duration_s: 6.0
+    cruise_between_steps_s: 6.0
+
+    # Condicion estable antes de iniciar cada STEP.
+    trim_airspeed_tolerance_mps: 1.0
+    trim_pitch_rate_tolerance_rad_s: 0.015
+    trim_roll_rate_tolerance_rad_s: 0.020
+    trim_yaw_rate_tolerance_rad_s: 0.020
+    trim_roll_tolerance_deg: 5.0
+
+    # VehicleStatus debe permanecer disponible durante todo el ensayo.
+    vehicle_status_timeout_s: 1.0 #ajustar segun la frecuencia observada em Pixhak 
+
+    # Debe permanecer dentro de las tolerancias durante este tiempo continuo.
+    trim_hold_duration_s: 2.0
+
+    # Watchdogs, ajustar de acuerdo a las frecuencias reales del hardware
+    position_message_timeout_s: 1.0
+    position_valid_timeout_s: 2.0
+    airspeed_timeout_s: 1.0
+    angular_velocity_timeout_s: 0.5
+    attitude_timeout_s: 0.5
+    heading_timeout_s: 1.0
+
+    # Tiempo maximo adicional esperando trim.
+    trim_wait_timeout_s: 15.0
+
+    # Parametros de referencia del SITL: para hardware adaptar segun el Vs, velocidad de trim y limites del FW.
+    airspeed_baseline_mps: 15.0
+    airspeed_step_amplitude_mps: 2.0
+    height_rate_step_mps: 2.0
+    throttle_baseline: 0.5
+    throttle_step_amplitude: 0.15
+    airspeed_min_mps: 12.0
+    airspeed_max_mps: 22.0
+
+    # canal del radio control, ajustar de acuerdo a 
+    rc_aux_channel: 1
+    rc_trigger_level: 0.5
+
+    oval_straight_length_m: 0.0
+    oval_turn_radius_m: 60.0
+    auto_size_oval_straight: true
+    oval_length_margin_m: 30.0
+    path_lookahead_m: 25.0
+    path_correction_gain: 1.5
+    turn_completion_tolerance_m: 10.0
+    turn_timeout_s: 35.0
+    use_turn_lateral_accel_ff: true
+    max_turn_lateral_accel_mps2: 5.0
+
+    # Doublet directo sobre una superficie. [-1, 1] es el rango normalizado.
+    enable_surface_doublet: false
+    surface_doublet_surface: "elevator" #identificador longitudinal
+    # valores provisionales 
+    surface_doublet_amplitude: 0.05
+    surface_doublet_half_duration_s: 0.5
+    surface_doublet_recovery_s: 4.0
+    actuator_baseline_timeout_s: 0.5
+
+    #Confirmacion del periodo complete
+    hold_retry_period_s_: 0.5; #Periodo entre reintentos de la solicitud HOLD.
+    hold_transition_timeout_s_: 5.0; #T.MAX confirmacion de AUTO_LOITER
+
+    # INDICES DE ACTUATOR_SERVOS, 0-based. Verificar en QGC/PX4 antes de vuelo.
+    aileron_servo_index: -1
+    elevator_servo_index: -1
+    rudder_servo_index: -1
+
+    trigger_step: false

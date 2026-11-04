@@ -1,0 +1,9 @@
+# Tabla de particiones para ESP32-S3 con flash de 4 MB.
+# Si tu módulo tiene 8 o 16 MB, ver CODIGO.md (sección "Particiones").
+# "nvs" queda en el mismo lugar y tamaño que en el firmware Arduino, para
+# intentar conservar los factores de calibración al migrar.
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x5000
+phy_init, data, phy,      0xe000,   0x1000
+factory,  app,  factory,  0x10000,  0x180000
+datos,    data, littlefs, 0x190000, 0x270000

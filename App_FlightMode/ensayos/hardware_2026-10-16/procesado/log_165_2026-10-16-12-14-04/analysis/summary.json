@@ -1,0 +1,38 @@
+{
+  "ulog": "log_165_2026-10-16-12-14-04.ulg",
+  "procesado": "2026-10-16 13:17:34",
+  "duracion_log_s": 182.8,
+  "servo_index": 2,
+  "superficie": "elevator",
+  "frecuencias_registro_hz": {
+    "actuator_servos": 283.9,
+    "actuator_motors": 283.9,
+    "vehicle_angular_velocity": 283.9,
+    "vehicle_attitude": 199.8,
+    "airspeed_validated": 10.0,
+    "vehicle_local_position": 10.0,
+    "vehicle_acceleration": 199.8,
+    "vehicle_status": 2.0,
+    "vehicle_air_data": 11.5,
+    "wind": 0.8,
+    "vehicle_attitude_setpoint": 192.4,
+    "vehicle_rates_setpoint": 192.4,
+    "estimator_status_flags": 1.0,
+    "vehicle_gps_position": 9.0,
+    "battery_status": 5.0,
+    "rate_ctrl_status": 48.1,
+    "vehicle_control_mode": 2.0
+  },
+  "ventanas_steptest_s": [],
+  "doublets": [],
+  "avisos": [
+    "No hay ventanas en modo externo (StepTest) en este ULog."
+  ],
+  "SDLOG_PROFILE": 155,
+  "csv_intervalo_s": [
+    13.2,
+    184.8
+  ],
+  "perfil": "hardware",
+  "ensayo": "log_165_2026-10-16-12-14-04"
+}

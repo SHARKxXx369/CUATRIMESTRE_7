@@ -1,0 +1,11 @@
+menu "Banco de pruebas brushless"
+
+    config BANCO_WOKWI
+        bool "Modo simulador Wokwi (conectarse a Wokwi-GUEST)"
+        default n
+        help
+            Solo para simular en Wokwi, que no soporta modo punto de acceso.
+            En lugar de crear la red BANCO_MOTORES, se conecta como cliente a
+            "Wokwi-GUEST". No activar en la placa real (ver sdkconfig.wokwi).
+
+endmenu

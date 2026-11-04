@@ -1,0 +1,150 @@
+menu "Banco de empuje"
+
+    menu "Wi-Fi (punto de acceso)"
+
+        config BANCO_WIFI_SSID
+            string "Nombre de la red (SSID)"
+            default "BANCO_EMPUJE"
+            help
+                Nombre de la red Wi-Fi que crea la ESP32-S3.
+
+        config BANCO_WIFI_PASSWORD
+            string "Contraseña (8 a 63 caracteres; vacía = red abierta)"
+            default "CAMBIA_ESTA_CLAVE"
+
+        config BANCO_WIFI_CANAL
+            int "Canal Wi-Fi"
+            range 1 13
+            default 6
+
+        config BANCO_WIFI_MAX_CLIENTES
+            int "Máximo de dispositivos conectados"
+            range 1 10
+            default 4
+
+        config BANCO_WIFI_POTENCIA_DBM
+            int "Potencia máxima de transmisión (dBm)"
+            range 2 20
+            default 11
+            help
+                Valores bajos reducen los picos de corriente de la placa
+                (el firmware Arduino usaba ~11 dBm). Súbelo si la señal no
+                alcanza a la computadora.
+
+        config BANCO_WIFI_SIMULADOR
+            bool "Modo simulador Wokwi (conectarse a Wokwi-GUEST)"
+            default n
+            help
+                Solo para simular en Wokwi, que no soporta modo punto de
+                acceso: la placa se conecta como cliente a la red abierta
+                "Wokwi-GUEST". No activar en la placa real (ver sdkconfig.wokwi).
+
+        config BANCO_AUTOPRUEBA
+            bool "Autoprueba de la API al arrancar (solo simulador)"
+            depends on BANCO_WIFI_SIMULADOR
+            default n
+            help
+                Ejecuta peticiones HTTP contra el propio servidor y reporta
+                los resultados por el monitor serie. Se usa junto con
+                test/escenario_autoprueba.yaml para mover los pesos de las
+                HX711 simuladas.
+
+    endmenu
+
+    menu "Celdas de carga (HX711)"
+
+        # Pines por defecto: GPIO 4-7, 15 y 16 son consecutivos en el header J1
+        # del DevKitC-1 y no son de arranque (strapping), USB, JTAG ni flash.
+        # Si varias celdas comparten SCK, pon el mismo GPIO en sus opciones SCK.
+
+        config BANCO_PIN_SCK_C1
+            int "GPIO de SCK celda 1"
+            range 0 48
+            default 4
+
+        config BANCO_PIN_DOUT_C1
+            int "GPIO de DOUT (DT) celda 1"
+            range 0 48
+            default 5
+
+        config BANCO_PIN_SCK_C2
+            int "GPIO de SCK celda 2"
+            range 0 48
+            default 6
+
+        config BANCO_PIN_DOUT_C2
+            int "GPIO de DOUT (DT) celda 2"
+            range 0 48
+            default 7
+
+        config BANCO_PIN_SCK_C3
+            int "GPIO de SCK celda 3"
+            range 0 48
+            default 15
+
+        config BANCO_PIN_DOUT_C3
+            int "GPIO de DOUT (DT) celda 3"
+            range 0 48
+            default 16
+
+        config BANCO_FACTOR_C1_X100
+            int "Factor de calibración C1 por defecto (x100)"
+            default -2282233
+            help
+                Cuentas del ADC por kg, multiplicado por 100. Solo se usa si
+                la celda nunca se ha calibrado desde la interfaz web.
+
+        config BANCO_FACTOR_C2_X100
+            int "Factor de calibración C2 por defecto (x100)"
+            default -2237817
+
+        config BANCO_FACTOR_C3_X100
+            int "Factor de calibración C3 por defecto (x100)"
+            default -2267434
+
+        config BANCO_HX711_TIMEOUT_MS
+            int "Espera máxima por un dato de las HX711 (ms)"
+            range 20 1000
+            default 200
+            help
+                Debe ser mayor que el periodo de conversión de la HX711
+                (100 ms a 10 SPS, 12.5 ms a 80 SPS).
+
+        config BANCO_MUESTRAS_PROMEDIO
+            int "Lecturas promediadas al tarar o calibrar"
+            range 1 80
+            default 10
+
+        config BANCO_FILTRO_SALTO_MAX_G
+            int "Filtro anti-picos: salto máximo aceptado sin confirmar (g)"
+            range 0 100000
+            default 5000
+            help
+                Un cambio mayor a este valor entre dos lecturas se descarta,
+                salvo que la siguiente lectura lo confirme. 0 desactiva el filtro.
+
+        config BANCO_UMBRAL_CORTE_MS
+            int "Tiempo sin datos para considerar una celda desconectada (ms)"
+            range 100 5000
+            default 500
+
+    endmenu
+
+    menu "Grabación en memoria flash"
+
+        config BANCO_SYNC_MS
+            int "Intervalo de guardado seguro en flash (ms)"
+            range 100 10000
+            default 1000
+            help
+                Cada cuánto se fuerzan a flash los datos pendientes. Ante un
+                corte de energía se pierde como máximo este intervalo.
+
+        config BANCO_ESPACIO_MINIMO_KB
+            int "Espacio libre mínimo para seguir grabando (KB)"
+            range 8 1024
+            default 32
+
+    endmenu
+
+endmenu

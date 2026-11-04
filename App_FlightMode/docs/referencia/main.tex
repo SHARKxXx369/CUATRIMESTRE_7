@@ -1,0 +1,229 @@
+\documentclass[11pt,a4paper]{article}
+
+% Paquetes de idioma y codificación
+\IfFileExists{spanish.ldf}{\usepackage[spanish]{babel}}{\usepackage[english]{babel}
+\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Referencias}
+\renewcommand{\tablename}{Tabla}\renewcommand{\figurename}{Figura}}
+\usepackage[utf8]{inputenc}
+% Bibliografía autocontenida al final: no requiere referencias.bib ni Biber.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{textcomp}
+\usepackage{float}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Control e identificación de ala fija}
+\fancyhead[R]{\small PX4 / ROS 2}
+\fancyfoot[C]{\thepage}
+\numberwithin{equation}{section}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\AtBeginDocument{\renewcommand{\contentsname}{Índice}\renewcommand{\refname}{Referencias}
+\renewcommand{\tablename}{Tabla}\renewcommand{\figurename}{Figura}}
+\newcommand{\campo}[1]{\textbf{#1:}\ \rule{5cm}{0.4pt}}
+
+\usepackage{csquotes}
+
+% Paquetes de diseño y formato
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+% Escritura del codigo
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    upquote=true,
+    postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+    literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {¿}{{?}}1 {—}{{-}}1
+}
+
+
+% Paquete para el diagrama de estados y corrección de Babel
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, babel}
+\lstdefinelanguage{make}{morekeywords={if,endif,find_package,project,install}}
+\tikzset{manualbox/.style={draw,rounded corners,fill=blue!5,
+align=center,text width=4.2cm,minimum height=0.85cm,font=\small}}
+
+% Configuración de enlaces
+\usepackage{url}
+\hypersetup{
+    colorlinks=true,
+    pdftitle={Manual de control de una aeronave de ala fija},
+    pdfauthor={Ruben Torres},
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+}
+
+% Configuración para los bloques de código
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.96}
+
+% Título y datos del documento
+\title{
+    \vspace{-2cm}
+    \rule{\textwidth}{1pt}\vspace{0.5cm}\\
+    \Huge \textbf{Marco Teórico para el control y caracterización de una aeronave de ala fija.}\\
+    \Large \vspace{0.3cm} \textit{PX4-Autopilot, ROS 2, función escalón e identificación aerodinámica}
+    \vspace{0.5 cm}\\
+    \rule{\textwidth}{1pt}
+}
+\author{
+    Ruben Torres \\
+    \vspace{0.5 cm} \\
+    \vspace{0.5 cm} \textbf{Materia:} Prácticas Profesionales \\
+     Universidad Aeronáutica en Querétaro (UNAQ)\\
+}
+\date{1 de octubre de 2026} % Editar la fecha de cierre del proyecto.
+
+\begin{document}
+
+\maketitle
+
+\vspace{0.5cm}
+\begin{center}
+    \textbf{Controlador de vuelo:} Holybro Pixhawk 6X.\\
+    \textbf{Computadora de vuelo:} Raspberry Pi 5.\\
+    \textbf{Entorno de desarrollo:} Windows 11 + WSL2 + Ubuntu 24.04 LTS.\\
+    \textbf{Firmware:} PX4 v1.17.0.\\
+    \textbf{Middleware:} Micro XRCE-DDS.\\
+    \textbf{ROS 2:} Jazzy Jalisco.\\
+    \textbf{Simulación:} Gazebo Harmonic.\\
+    \textbf{Estación de control:} QGroundControl Daily.
+\end{center}
+\vfill
+\begin{center}\small Versión ampliada del manual del proyecto.\\Documento editable; los valores de ensayo requieren validación en la aeronave.\end{center}
+
+
+\newpage
+\tableofcontents\clearpage
+\textbf{NOTA:} El siguiente documento fue diseñado e implementado en un sistema operativo Windows, utilizando la versión 11 de este mismo. Si cuentas con una computadora con un sistema operativo diferente (Linux, MacOs, Unix, etc.), verifica su compatibilidad a través de las librerías, repositorios y foros oficiales de PX4-Autopilot, Gazebo, ROS, QGroundControl. 
+
+\section{Objetivo del proyecto}
+Este reporte integra el marco teórico completo implementado durante el desarrollo del modo de vuelo para la identificación de las variables dinámicas de una aeronave de ala fija. 
+\begin{itemize}
+    \item Conceptualizar los fundamentos de la dinámica de vuelo de una aeronave de ala fija.
+    \item Explicar la dinámica longitudinal de una aeronave.
+    \item Describir los fundamentos y principios matemáticos requeridos para la caracterización aerodinámica.
+    \item Desarrollar la metodología para la excitación de identificación del sistema desarrollado (Step\_Test)
+    \item Entender la respuesta temporal de sistemas dinámicos.
+    \item Graficar e interpretar las variables aerodinámicas recuperadas durante la caracterización del vuelo.
+    \item Identificar y desarrollar el modo fugoide en una aeronave.
+    \item 
+\end{itemize}
+\newpage
+\tableofcontents\clearpage
+%================================================================================
+% Resumén
+%================================================================================
+\section{Resumen}
+
+
+%================================================================================
+% Introducción
+%================================================================================
+\section{Introducción}
+
+
+
+\section{}
+\section{}
+\section{}
+\section{}
+\section{}
+\section{Notas}
+\subsection{Heading, course y trayectoria}
+La guiñada $\psi$ describe la orientación del cuerpo; el curso $\chi$ describe el desplazamiento sobre el terreno:
+\begin{equation}
+\chi=\operatorname{atan2}(v_{E},v_{N}),\qquad
+V_g=\sqrt{v_N^2+v_E^2},\qquad
+\boldsymbol V_g^n=\boldsymbol V_a^n+\boldsymbol W^n.
+\end{equation}
+El viento $\boldsymbol W^n$ puede hacer que $\chi\ne\psi$. Por ello se usa velocidad de aire para el equilibrio aerodinámico y velocidad sobre terreno para evaluar longitud y avance de la ruta. El ángulo de trayectoria vertical es $\gamma$; cerca de vuelo longitudinal sin resbalamiento, $\alpha\simeq\theta-\gamma$. Esta aproximación exige convenciones y referencias coherentes.
+
+\subsection{Velocidad indicada, calibrada, equivalente y verdadera}
+IAS es la indicación del sistema; CAS corrige errores de instrumento y posición; EAS incorpora la corrección de compresibilidad correspondiente; TAS es la magnitud de velocidad relativa a la masa de aire. En el régimen incompresible de baja velocidad:
+\begin{equation}
+\bar q=\tfrac12\rho V_{\rm TAS}^2
+=\tfrac12\rho_0 V_{\rm EAS}^2,\qquad
+V_{\rm EAS}=V_{\rm TAS}\sqrt{\rho/\rho_0},
+\end{equation}
+donde $\bar q$ es presión dinámica y $\rho_0$ la densidad de referencia. No confundir $\bar q$ con la tasa de cabeceo $q$. En el proyecto la consigna es velocidad equivalente; el campo medido debe identificarse como CAS, EAS o TAS según su definición. Una proximidad numérica entre CAS y EAS a baja velocidad no elimina la necesidad de documentar la conversión.
+
+\subsection{Fuerzas, momentos y condición de equilibrio}
+En ejes de viento, sustentación y resistencia se expresan como:
+\begin{equation}
+L=\bar q S C_L,\quad D=\bar q S C_D,\quad
+M_y=\bar q S\bar c C_m.
+\end{equation}
+Para vuelo recto, nivelado y sin aceleración, con empuje aproximadamente longitudinal: $L_0\simeq mg$, $T_0\simeq D_0$ y $M_{y,0}\simeq0$. El trim se establece para una masa, centro de gravedad, configuración y velocidad determinadas. No se reutiliza automáticamente si cambia la batería, carga útil o posición del centro de gravedad.
+La dinámica rígida se escribe:
+\begin{align}
+m\left(\dot{\boldsymbol V}_b+\boldsymbol\omega_b\times\boldsymbol V_b\right)
+&=\boldsymbol F_{\rm aero}^b+\boldsymbol F_T^b+mR_n^b\boldsymbol g_n,\\
+I\dot{\boldsymbol\omega}_b+\boldsymbol\omega_b\times(I\boldsymbol\omega_b)
+&=\boldsymbol M_b,
+\end{align}
+con $R_n^b$ definido aquí como transformación de navegación a cuerpo y $\boldsymbol g_n=(0,0,g)^T$. Para evitar ambigüedad, su inversa se denota $R_b^n=(R_n^b)^T$. Si $\boldsymbol V_b$ se reconstruye respecto al aire, deben incluirse los términos de viento correspondientes; las ecuaciones rígidas anteriores se aplican directamente a la velocidad inercial expresada en cuerpo.
+
+\subsection{Actitud a partir de cuaterniones y tasas}
+Para un cuaternión normalizado de cuerpo a NED $Q=(e_0,e_1,e_2,e_3)$, con parte escalar primero, una secuencia Euler 3--2--1 da:
+\begin{align}
+\phi&=\operatorname{atan2}\left(2(e_0e_1+e_2e_3),1-2(e_1^2+e_2^2)\right),\\
+\theta&=\arcsin\left(\operatorname{clip}(2(e_0e_2-e_3e_1),-1,1)\right),\\
+\psi&=\operatorname{atan2}\left(2(e_0e_3+e_1e_2),1-2(e_2^2+e_3^2)\right).
+\end{align}
+Se comprueba dirección de rotación y orden contra \texttt{VehicleAttitude}. El vector FRD de \texttt{VehicleAngularVelocity} corresponde a $(p,q,r)$ en sus índices $0,1,2$. Las tasas de cuerpo no son, en general, las derivadas de los ángulos de Euler:
+\begin{equation}
+\begin{bmatrix}\dot\phi\\\dot\theta\\\dot\psi\end{bmatrix}=
+\begin{bmatrix}
+1&\sin\phi\tan\theta&\cos\phi\tan\theta\\
+0&\cos\phi&-\sin\phi\\
+0&\sin\phi/\cos\theta&\cos\phi/\cos\theta
+\end{bmatrix}\begin{bmatrix}p\\q\\r\end{bmatrix}.
+\end{equation}
+Sólo cerca de alabeo pequeño puede utilizarse $\dot\theta\simeq q$. Para ajustar modelos se prefieren cuaterniones o transformaciones sin singularidad cuando la actitud se aleja de esa condición.
+
+\subsection{Aceleración medida y aceleración cinemática}
+\texttt{VehicleAcceleration} contiene una señal de acelerómetro en FRD corregida de sesgo, cuya definición incluye gravedad \cite{px4accel}. No se trata directamente de la segunda derivada de la posición. Con la convención habitual de fuerza específica $\boldsymbol f_b$ (en reposo nivelado, $f_z\simeq-g$), la reconstrucción es:
+\begin{equation}
+\boldsymbol a_n=R_b^n\boldsymbol f_b+\boldsymbol g_n.
+\end{equation}
+Se confirma esta interpretación con una prueba estática y con el mensaje exacto registrado. Integrar directamente el canal longitudinal sin transformación, gravedad y sesgos puede producir velocidades incorrectas. El factor de carga aproximado en vuelo nivelado es $n_z\simeq-f_z/g$, previa verificación del signo y de la contribución de empuj
+
+\section{Conclusión}
+
+
+
+%==============================================================================
+% Bibliografía
+%==============================================================================
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{Referencias}
+\begin{thebibliography}{99}
+\end{thebibliography}
+
+
+\end{document}

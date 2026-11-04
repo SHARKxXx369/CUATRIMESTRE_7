@@ -1,0 +1,3 @@
+# Overlay para la prueba automática en Wokwi (build_autoprueba/).
+CONFIG_BANCO_WIFI_SIMULADOR=y
+CONFIG_BANCO_AUTOPRUEBA=y

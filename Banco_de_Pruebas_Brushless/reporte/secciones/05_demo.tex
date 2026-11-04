@@ -1,0 +1,19 @@
+% GENERADO desde 02_pagina_web/LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{Página web (demo)}
+
+
+\texttt{banco\_pagina\_demo.html} es la misma página que sirve la ESP32, pero con una placa simulada en JavaScript (\texttt{mock.js}). Ábrela con doble clic en cualquier navegador; no hace falta hardware.
+
+\textbf{Generada:} no la edites aquí. La fuente es \texttt{05\_codigo\_fuente\_y\_pruebas/\allowbreak{}pagina.html} y se regenera con \texttt{build.py}.
+
+\subsection{Pestañas}
+
+\begin{itemize}
+\item \textbf{Panel:} medidores de empuje, torque, RPM, V, I y potencias; slider de throttle con armado y PARO.
+\item \textbf{Gráficas:} historial en vivo, con pausa y exportación a CSV.
+\item \textbf{Barrido:} curva característica automática (desde, hasta, paso, tiempo por escalón).
+\item \textbf{Calibración:} tara y calibración de cada celda con una masa conocida.
+\item \textbf{Configuración:} brazo de torque, pulsos por vuelta, INA activo, límites de I y V.
+\end{itemize}
+
+Para probar la página contra el firmware real simulado (no contra \texttt{mock.js}), usa \texttt{01\_firmware\_ESP32/\allowbreak{}sitl/\allowbreak{}servidor\_sitl.py}.

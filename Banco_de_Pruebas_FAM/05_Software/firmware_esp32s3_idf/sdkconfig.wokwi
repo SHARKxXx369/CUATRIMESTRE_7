@@ -1,0 +1,4 @@
+# Overlay SOLO para simular en Wokwi. Se aplica sobre sdkconfig.defaults
+# al compilar con compilar_wokwi.ps1 (carpeta build_wokwi/).
+# No cargar ese binario en la placa real: no crea la red BANCO_EMPUJE.
+CONFIG_BANCO_WIFI_SIMULADOR=y

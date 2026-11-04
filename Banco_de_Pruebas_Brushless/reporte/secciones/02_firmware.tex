@@ -1,0 +1,125 @@
+% GENERADO desde 01_firmware_ESP32/LEEME.md por generar_reporte.py. Edita el .md, no este archivo.
+\section{Firmware del banco (v3)}
+
+
+\subsection{Arquitectura}
+
+El firmware se separa en dos capas:
+
+\begin{itemize}
+\item \textbf{Núcleo} (\texttt{comun/\allowbreak{}banco\_core.c}, C puro, sin hardware): seguridad, rampa de throttle, barrido automático, cálculos de potencia y eficiencia, grabación CSV y toda la API web en JSON.
+\item \textbf{Plataforma} (Arduino, ESP-IDF o SITL): lee los sensores en crudo, mueve el ESC, guarda archivos y atiende la red.
+\end{itemize}
+
+Las tres plataformas compilan el \textbf{mismo} \texttt{banco\_core.c}. Lo que se valida en la PC es exactamente lo que corre en la placa.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Carpeta & Contenido \\ \hline
+\texttt{comun/\allowbreak{}} & \texttt{banco\_core.c/\allowbreak{}.h}, \texttt{banco\_config.h} (pines, límites, tiempos) \\ \hline
+\texttt{arduino/\allowbreak{}banco\_motores\_v3/\allowbreak{}} & Sketch: \texttt{sensores}, \texttt{almacen}, \texttt{red\_web} + copias de \texttt{comun} \\ \hline
+\texttt{esp-idf/\allowbreak{}} & Proyecto ESP-IDF v6.1; usa \texttt{comun/\allowbreak{}} como componente \\ \hline
+\texttt{sitl/\allowbreak{}} & Planta simulada, 21 escenarios de prueba y servidor web de simulación \\ \hline
+\end{tabularx}\end{center}
+
+\subsection{Ciclo de control (cada 1 ms)}
+
+\begin{enumerate}
+\item Leer las 3 celdas HX711 (si hay dato nuevo), los ADC de voltaje y corriente cada 25 ms y los pulsos de RPM.
+\item \texttt{banco\_paso()}: calcula derivados, avanza el barrido, aplica la rampa (20 \%/s) y revisa los límites.
+\item Escribir el throttle resultante al ESC (PWM 50 Hz de 14 bits, 1000--2000 $\mu$s).
+\end{enumerate}
+
+\subsection{Seguridad}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Protección & Condición & Acción \\ \hline
+Armado & El throttle se ignora sin armar & --- \\ \hline
+Límite de throttle & 50 \% (\texttt{THROTTLE\_MAX\_PCT}) & Recorta \\ \hline
+Rampa & Sube máximo 2 \% cada 100 ms; baja de inmediato & --- \\ \hline
+Failsafe & 3 s sin consultas de la página & Para y desarma \\ \hline
+Sobrecorriente & I > \texttt{imax} durante 300 ms & Para y desarma \\ \hline
+Voltaje bajo & V < \texttt{vmin} durante 500 ms, con throttle > 5 \% & Para y desarma \\ \hline
+Falla de sensor & Sin V/I válidos durante 300 ms con el motor en marcha & Para y desarma \\ \hline
+PARO & Botón en la página & Para y desarma de inmediato \\ \hline
+\end{tabularx}\end{center}
+
+\subsection{Mediciones}
+
+\begin{itemize}
+\item Empuje: \texttt{F = m\_C1 $\cdot$ g}
+\item Torque diferencial: \texttt{T = (m\_C2 - m\_C3) $\cdot$ g $\cdot$ r}, con \texttt{r = 3.5 cm} (CAD v3)
+\item RPM por periodo entre pulsos: \texttt{rpm = $\Delta$pulsos $\cdot$ 60e6 /\allowbreak{} ($\Delta$t\_us $\cdot$ ppr)}
+\item Potencia eléctrica \texttt{V$\cdot$I}; mecánica \texttt{T$\cdot$$\omega$}; eficiencia \texttt{P\_mec/\allowbreak{}P\_elec}; \texttt{gf/\allowbreak{}W}
+\end{itemize}
+
+\subsection{Hardware (ESP32-S3-DevKitC-1)}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Señal & Componente & GPIO \\ \hline
+Celdas C1, C2, C3 & HX711 (DT / SCK) & 4/5, 6/7, 15/16 \\ \hline
+I2C & BME280 (SDA / SCL) & 8 / 9 \\ \hline
+Voltaje & FZ0430 + 10 k$\Omega$ de S a GND (relación 0.125) & 1 \\ \hline
+Corriente & ACS758LCB-100B a 5 V + divisor 10 k$\Omega$ / 10 k$\Omega$ & 2 \\ \hline
+ESC & PWM 50 Hz & 17 \\ \hline
+RPM & MH-Sensor-Series a 3.3 V & 18 \\ \hline
+\end{tabularx}\end{center}
+
+Voltaje y corriente se leen con el ADC1, promediando 16 muestras cada 25 ms. El ACS758 entrega 20 mV/A; tras el divisor son 10 mV/A con cero en 1.25 V. El cero se reajusta solo mientras el motor está desarmado, y un cero fuera de 1.25 V $\pm$ 0.25 V se marca como sensor mal conectado. Los factores \texttt{kv} y \texttt{ki} de la página ajustan la lectura contra un multímetro.
+
+\subsection{Mejora: mediciones ambientales (BME280)}
+
+El requerimiento original era medir corriente, voltaje, empuje y torque. Como mejora se agregó un \textbf{BME280} por I2C (dirección 0x76 o 0x77) que mide temperatura, humedad y presión cada segundo.
+
+\begin{itemize}
+\item Densidad del aire húmedo: \texttt{rho = (p - pv)/\allowbreak{}(287.05$\cdot$T) + pv/\allowbreak{}(461.5$\cdot$T)}, con la presión de vapor \texttt{pv} calculada por Tetens.
+\item Empuje normalizado a aire estándar: \texttt{F\_norm = F $\cdot$ 1.225 /\allowbreak{} rho}. Permite comparar pruebas hechas en días o lugares distintos.
+\item La página los muestra en tarjetas. \texttt{barrido.csv} también agrega estas columnas, con la lectura ambiental al terminar el barrido. El CSV de telemetría agrega \texttt{Temp\_C}, \texttt{Hum\_pct}, \texttt{Pres\_Pa}, \texttt{Rho\_kgm3} y \texttt{Empuje\_norm\_N}.
+\item Es informativo: una falla del BME280 nunca detiene el motor. Sin dato vigente, el empuje normalizado queda igual al medido.
+\item El firmware rechaza un BMP280 (ID 0x58) porque no mide humedad.
+\end{itemize}
+
+\subsection{Compilar}
+
+\textbf{Arduino:} abre \texttt{arduino/\allowbreak{}banco\_motores\_v3/\allowbreak{}banco\_motores\_v3.ino}. Usa el core esp32 3.x, la placa "ESP32S3 Dev Module" y la librería HX711 (bogde).
+
+\textbf{ESP-IDF:}
+\begin{lstlisting}
+cd esp-idf
+idf.py set-target esp32s3
+idf.py build
+idf.py -p COMx flash
+\end{lstlisting}
+Ambas versiones guardan la calibración con las mismas claves de NVS, así que se puede cambiar de una a otra sin recalibrar.
+
+\subsection{Simulación en Wokwi}
+
+Complementa al SITL: el SITL prueba la lógica, y Wokwi prueba el \textbf{firmware ESP-IDF completo} sobre una ESP32 emulada (drivers, HX711 por pines, PWM, servidor web).
+
+\begin{enumerate}
+\item En \texttt{esp-idf/\allowbreak{}} ejecuta \texttt{.\textbackslash{}compilar\_wokwi.ps1}. Compila en \texttt{build\_wokwi/\allowbreak{}} con \texttt{sdkconfig.wokwi}.
+\item Abre la carpeta \texttt{esp-idf/\allowbreak{}} en VS Code y usa F1 $\rightarrow$ \textbf{Wokwi: Start Simulator}.
+\item Abre \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8180} para ver la página real.
+\end{enumerate}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Parte en \texttt{diagram.json} & Pin & Uso \\ \hline
+HX711 \texttt{c1} (50 kg) & DT 4 / SCK 5 & Empuje: mueve el slider para simular carga \\ \hline
+HX711 \texttt{c2}, \texttt{c3} (5 kg) & 6/7, 15/16 & Torque diferencial \\ \hline
+Potenciómetros \texttt{volt}, \texttt{corr} & 1, 2 & Simulan FZ0430 y ACS758; \texttt{corr} debe quedar cerca de 1.25 V al arrancar \\ \hline
+Servo \texttt{esc} & 17 & El ángulo muestra el throttle que manda el firmware \\ \hline
+Botón \texttt{rpm} & 18 & Cada clic es un pulso del sensor de RPM \\ \hline
+\end{tabularx}\end{center}
+
+Diferencias con la placa real:
+\begin{itemize}
+\item Wokwi no soporta el modo punto de acceso. La variante Wokwi se conecta a \texttt{Wokwi-GUEST}. **No cargues \texttt{build\_wokwi} en la placa.**
+\item Las RPM solo cambian con el botón; no hay motor.
+\end{itemize}
+
+\subsection{Resultados de compilación}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Firmware & Flash & Nota \\ \hline
+Arduino (core 3.3.11) & 1 048 535 B (79 \%), ESP32-S3 & Sin warnings; compilado con HX711 de prueba \\ \hline
+ESP-IDF v6.1 & 967 584 B (62 \% de la partición de 1.5 MB), ESP32-S3 & Sin warnings \\ \hline
+\end{tabularx}\end{center}

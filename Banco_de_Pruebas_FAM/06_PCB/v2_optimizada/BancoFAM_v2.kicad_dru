@@ -1,0 +1,3 @@
+(version 1)
+(rule "Rayos termicos"
+  (constraint min_resolved_spokes 1))

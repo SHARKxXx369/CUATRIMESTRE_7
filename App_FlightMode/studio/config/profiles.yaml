@@ -1,0 +1,181 @@
+# FlightMode Studio — perfiles de orquestación
+#
+# Cada perfil define las terminales que se lanzan (en sesiones tmux persistentes),
+# su orden (depends_on), y la expresión regular que indica que están listas (ready).
+# En los comandos, {variable} se sustituye por el valor de `vars`; cualquier otra
+# llave (por ejemplo `{}` en `ros2 service call`) se deja intacta.
+#
+# Las sesiones viven en el socket tmux "flightmode". Desde SSH:
+#   tmux -L flightmode ls
+#   tmux -L flightmode attach -t fm_hardware_node
+
+defaults: &defaults
+  ros_env: "source /opt/ros/jazzy/setup.bash && source ~/ros2_ws/install/setup.bash"
+  workspace: ~/ros2_ws
+  package: step_test_mode
+  executable: step_test_node
+  node: /step_test_node
+  params_file: ~/ros2_ws/src/step_test_mode/config/Step_Test.YAML
+  schema: step_test_mode.yaml
+  records_dir: ~/flightmode_ensayos
+
+profiles:
+  hardware:
+    title: "Hardware · Raspberry Pi 4 + Pixhawk 6X"
+    vars:
+      <<: *defaults
+      serial_dev: /dev/ttyAMA0
+      baud: 921600
+      sitl_params_file: ~/ros2_ws/src/step_test_mode/config/step_test.yaml
+      # ULog descargados de la Pixhawk (QGC → Analyze → Log Download, o «Subir .ulg» en Datos)
+      ulog_dir: "{records_dir}/ulog_inbox"
+      # Escribir aquí el índice SÓLO después de verificarlo físicamente en banco:
+      # servo_index_verified: 2
+    checks: [ros, workspace, build_fresh, agent, tmux, serial, cmdline, params, servo_index, topics]
+    terminals:
+      - id: agent
+        title: "T1 · Micro XRCE-DDS Agent (UART)"
+        # Sin sudo: el usuario pertenece a dialout. Si se usa sudo, la contraseña
+        # se teclea directamente en la terminal web.
+        cmd: "MicroXRCEAgent serial --dev {serial_dev} -b {baud}"
+        ready: "session established"
+        ready_timeout_s: 45
+      - id: node
+        title: "T2 · step_test_node"
+        cmd: "{ros_env} && ros2 run {package} {executable} --ros-args --params-file {params_file}"
+        depends_on: [agent]
+        ready: "registrado"
+        # Avisos visibles en la app (log del nodo consolidado)
+        alerts: ["STEPTEST ABORTADO: .*", "PX4 reporta FAILSAFE.*"]
+        ready_timeout_s: 40
+      - id: state
+        title: "T3 · Estado del ensayo"
+        cmd: "{ros_env} && ros2 topic echo {node}/state"
+        depends_on: [node]
+      - id: shell
+        title: "T4 · Shell ROS 2 (servicios, parámetros)"
+        cmd: "{ros_env} && echo 'Abortar: ros2 service call {node}/abort std_srvs/srv/Trigger {}'"
+    monitors:
+      - {id: state, topic: "{node}/state", label: "Estado"}
+      - {id: commanded, topic: "{node}/commanded_value", label: "Consigna", unit: ""}
+      - {id: airspeed, topic: "{node}/airspeed_feedback", label: "Velocidad aire", unit: "m/s"}
+      - {id: altitude, topic: "{node}/altitude", label: "Altitud", unit: "m"}
+      - {id: doublet_delta, topic: "{node}/surface_doublet_delta", label: "Δ doublet (servo)", unit: "norm."}
+      - {id: heading, topic: "{node}/heading", label: "Rumbo", unit: "rad"}
+    # Salud del enlace PX4 -> computadora: frecuencia mínima por tópico. Si baja, la app muestra
+    # aviso rojo y lo registra en {records_dir}/logs/<fecha>_enlace.log (aunque no haya navegador).
+    # arming_check_request es el que PX4 usa para saber si el modo responde (vuelo del 16 oct).
+    link:
+      - {topic: /fmu/out/arming_check_request_v1, label: "Arming check (PX4→modo)", min_hz: 1.5}   # nominal 3.2 Hz
+      - {topic: /fmu/out/vehicle_status_v1, label: "Estado PX4", min_hz: 1.0}                # nominal 2 Hz
+      - {topic: /fmu/out/vehicle_local_position_v1, label: "Posición", min_hz: 20}
+      - {topic: /fmu/out/airspeed_validated_v1, label: "Airspeed", min_hz: 5}
+      - {topic: /fmu/out/timesync_status, label: "Timesync", min_hz: 0.3}                  # nominal 0.7-1 Hz
+    checklist:
+      - "Hélice DESMONTADA y aeronave asegurada (ensayo de banco)"
+      - "Pixhawk y Raspberry Pi alimentadas por separado (sin 5 V de TELEM 2 a la Pi)"
+      - "Alimentación: UNA sola fuente en la acompañante (nunca USB-C y regulador a la vez)"
+      - "Alimentación: regulador 2–6S medido CON carga (5.10–5.15 V) y pico al conectar la batería ≤ 5.3 V"
+      - "Alimentación: fusible 2–3 A + TVS SMBJ5.0A a la salida; electrolítico 220–470 µF/35 V a la entrada; entrada por el conector principal (no GPIO)"
+      - "Alimentación: batería conectada con conector antichispa; potenciómetro del regulador fijado"
+      - "Tras cada vuelo: vcgencmd get_throttled = 0x0 (sin bajo voltaje)"
+      - "RC: TX16S ↔ ER6GV vinculados; salida del receptor configurada en SBUS (no PWM)"
+      - "RC: consola MAVLink de QGC → 'listener input_rc' muestra canales que cambian con los sticks"
+      - "RC: calibración de radio en QGC completa; todos los canales responden"
+      - "RC: switch de modo (CH5/CH6) asignado y verificado en QGC → Flight Modes"
+      - "Diagnóstico en verde (índice de servo verificado físicamente)"
+      - "T1: el agente muestra 'session established'"
+      - "T2: 'Modo StepTest registrado'"
+      - "T2: 'PX4 topics resueltos' muestra airspeed_validated_v1, vehicle_local_position_v1 y vehicle_status_v1"
+      - "QGC muestra StepTest en la lista de modos"
+      - "Primero con enable_surface_doublet = false: StepTest → SETTLING → … → COMPLETE sin mover el servo"
+      - "Calibración: +Δu y −Δu pequeños, medir δe en grados, sentido y simetría (pestaña Diseñador)"
+      - "enable_surface_doublet = true sólo en banco con hélice fuera: doublet +A/−A observado en el elevador"
+      - "Salir del modo con el switch RC → retorno a manual inmediato"
+      - "Probar ABORTAR (servicio) durante el ensayo; verificar HANDOFF y estado final en QGC"
+      - "Confirmar el modo final en VehicleStatus (no sólo el ACK del comando)"
+      - "La consigna/servo vuelve a la condición base"
+      - "ULog del ensayo descargado (QGC → Analyze → Log Download) y subido en la pestaña Datos"
+      - "Datos: procesar el ULog en su ensayo, revisar avisos y figuras, descargar el ZIP"
+
+  sitl:
+    title: "SITL · WSL2 + PX4 + Gazebo"
+    vars:
+      <<: *defaults
+      params_file: ~/ros2_ws/src/step_test_mode/config/step_test.yaml
+      px4_dir: ~/PX4-Autopilot
+      px4_target: gz_rc_cessna
+      gz_world: default            # default | windy (viento para probar el criterio de trim) | ...
+      ulog_dir: "{px4_dir}/build/px4_sitl_default/rootfs/log"   # ULog que escribe PX4 SITL
+      udp_port: 8888
+    checks: [ros, workspace, build_fresh, agent, tmux, px4, dds_topics, params, topics]
+    terminals:
+      - id: px4
+        title: "T1 · PX4 SITL + Gazebo"
+        cmd: "cd {px4_dir} && PX4_GZ_WORLD={gz_world} make px4_sitl {px4_target}"
+        ready: "pxh>"
+        ready_timeout_s: 900
+        on_ready:
+          # WSL2 en NAT: enviar MAVLink a QGroundControl en Windows (UDP 14550)
+          - "mavlink start -x -u 14558 -r 4000000 -f -t {wsl_host_ip} -o 14550"
+          # ULog para identificación: default+replay+visión (131) + system id (8) + high rate (16).
+          # Se guarda en los parámetros de SITL; el logger lo aplica desde el siguiente arranque.
+          - "param set SDLOG_PROFILE 155"
+          # Trim de cabeceo del gz_rc_cessna a ~14 m/s. De serie TRIM_PITCH = -0.15 deja el integrador
+          # de pitch saturado (FW_PR_IMAX = 0.40); PX4 lo reinicia al salir de DirectActuators y la
+          # recuperación del doublet arrancaba con un picado de 0.42 en δe (ver GUIA §2.6, regla 9).
+          - "param set TRIM_PITCH 0.30"
+        # Antes de iniciar y después de detener: el servidor de Gazebo sobrevive al Ctrl-C de
+        # PX4 (e ignora SIGTERM); si queda vivo, el siguiente arranque se cuelga en
+        # "Spawning Gazebo model". También se eliminan PX4 SITL huérfanos.
+        cleanup:
+          - "pkill -INT -f 'gz sim .*/Tools/simulation/gz/worlds/'; sleep 2; pkill -KILL -f 'gz sim .*/Tools/simulation/gz/worlds/'; pkill -KILL -f 'px4_sitl_default/bin/px4'; true"
+      - id: agent
+        title: "T2 · Micro XRCE-DDS Agent (UDP)"
+        cmd: "MicroXRCEAgent udp4 -p {udp_port}"
+        ready: "session established"
+        ready_timeout_s: 900
+      - id: clock
+        title: "T3 · Puente /clock Gazebo → ROS 2"
+        cmd: "{ros_env} && ros2 run ros_gz_bridge parameter_bridge '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'"
+        depends_on: [px4]
+        ready: "Creating GZ->ROS Bridge|Passing message from"
+        ready_timeout_s: 60
+      - id: node
+        title: "T4 · step_test_node (use_sim_time)"
+        cmd: "{ros_env} && ros2 run {package} {executable} --ros-args --params-file {params_file} -p use_sim_time:=true"
+        depends_on: [agent, clock]
+        ready: "registrado"
+        # Avisos visibles en la app (log del nodo consolidado)
+        alerts: ["STEPTEST ABORTADO: .*", "PX4 reporta FAILSAFE.*"]
+        ready_timeout_s: 60
+      - id: state
+        title: "T5 · Estado del ensayo"
+        cmd: "{ros_env} && ros2 topic echo {node}/state"
+        depends_on: [node]
+      - id: shell
+        title: "T6 · Shell ROS 2"
+        cmd: "{ros_env}"
+    monitors:
+      - {id: state, topic: "{node}/state", label: "Estado"}
+      - {id: commanded, topic: "{node}/commanded_value", label: "Consigna", unit: ""}
+      - {id: airspeed, topic: "{node}/airspeed_feedback", label: "Velocidad aire", unit: "m/s"}
+      - {id: altitude, topic: "{node}/altitude", label: "Altitud", unit: "m"}
+      - {id: doublet_delta, topic: "{node}/surface_doublet_delta", label: "Δ doublet (servo)", unit: "norm."}
+      - {id: heading, topic: "{node}/heading", label: "Rumbo", unit: "rad"}
+    # Salud del enlace PX4 -> computadora: frecuencia mínima por tópico. Si baja, la app muestra
+    # aviso rojo y lo registra en {records_dir}/logs/<fecha>_enlace.log (aunque no haya navegador).
+    # arming_check_request es el que PX4 usa para saber si el modo responde (vuelo del 16 oct).
+    link:
+      - {topic: /fmu/out/arming_check_request_v1, label: "Arming check (PX4→modo)", min_hz: 1.5}   # nominal 3.2 Hz
+      - {topic: /fmu/out/vehicle_status_v1, label: "Estado PX4", min_hz: 1.0}                # nominal 2 Hz
+      - {topic: /fmu/out/vehicle_local_position_v1, label: "Posición", min_hz: 20}
+      - {topic: /fmu/out/airspeed_validated_v1, label: "Airspeed", min_hz: 5}
+      - {topic: /fmu/out/timesync_status, label: "Timesync", min_hz: 0.3}                  # nominal 0.7-1 Hz
+    checklist:
+      - "QGroundControl (Windows) conectado al SITL"
+      - "use_sim_time = true en el nodo (ros2 param get {node} use_sim_time)"
+      - "Despegar y estabilizar en vuelo nivelado"
+      - "Activar StepTest desde QGC"
+      - "Verificar SETTLING → perturbación → recuperación"
+      - "Datos: procesar el ULog más reciente, revisar avisos y figuras, descargar el ZIP"

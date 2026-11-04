@@ -1,0 +1,437 @@
+# Esquema de parámetros del nodo step_test_node (versión consolidada: doublet + óvalo + handoff).
+# Fuente: ros2/step_test_mode/include/step_test_mode.hpp (struct Params) y declareParameters() del .cpp.
+# Los valores "default" son los del código; el YAML de cada máquina los sobrescribe.
+#
+# type:   double | int | bool | string   (debe coincidir con declare_parameter<T> en C++;
+#         un double escrito como "5" en el YAML provoca InvalidParameterTypeException)
+# min/max:            límites duros; el diseñador no guarda fuera de rango.
+# warn_min/warn_max:  límites de advertencia (operación / seguridad).
+# Parámetros que existan en el YAML o en el código pero no aquí se muestran igual,
+# en el grupo "Otros".
+
+groups:
+  - {id: trigger, title: "Disparo y secuencia"}
+  - {id: doublet, title: "Doublet en superficie"}
+  - {id: trim, title: "Condición de trim antes de excitar"}
+  - {id: oval, title: "Trayectoria en óvalo"}
+  - {id: step, title: "Escalón (airspeed / height_rate / throttle)"}
+  - {id: limits, title: "Límites de velocidad"}
+  - {id: watchdog, title: "Watchdogs de telemetría"}
+  - {id: handoff, title: "Handoff a HOLD (fin del ensayo)"}
+  - {id: rc, title: "RC"}
+
+params:
+  # --- Disparo y secuencia ---------------------------------------------------
+  trigger_source:
+    group: trigger
+    type: string
+    options: [time, param, service, rc]
+    default: time
+    desc: "Origen del disparo del primer escalón/doublet."
+  step_variable:
+    group: trigger
+    type: string
+    options: [airspeed, height_rate, throttle, surface_doublet]
+    default: airspeed
+    desc: "Variable excitada. surface_doublet actúa directamente sobre el servo (DirectActuators)."
+  settle_duration_s:
+    group: trigger
+    type: double
+    unit: s
+    default: 5.0
+    min: 0.0
+    max: 120.0
+    warn_min: 3.0
+    desc: "Duración mínima de SETTLING. Además se exige trim sostenido (grupo Trim)."
+  cruise_between_steps_s:
+    group: trigger
+    type: double
+    unit: s
+    default: 10.0
+    min: 0.0
+    max: 120.0
+    desc: "CRUISE_2: recta estabilizada entre el giro 1 y STEP 2."
+  trigger_step:
+    group: trigger
+    type: bool
+    default: false
+    desc: "Disparo por parámetro (trigger_source=param). Normalmente false en el YAML."
+
+  # --- Doublet ----------------------------------------------------------------
+  enable_surface_doublet:
+    group: doublet
+    type: bool
+    default: false
+    desc: "Bloqueo de seguridad: false en banco/validación; true sólo con el servo verificado (hélice fuera en banco)."
+  surface_doublet_surface:
+    group: doublet
+    type: string
+    options: [elevator, aileron, rudder]
+    default: elevator
+    desc: "Superficie excitada."
+  surface_doublet_amplitude:
+    group: doublet
+    type: double
+    unit: "norm."
+    default: 0.08
+    min: 0.0
+    max: 0.5
+    warn_max: 0.1
+    desc: "Variación normalizada [-1, 1] sobre el mando del servo (δ = δ0 ± A). Ver K (°/unidad) en la vista previa."
+  surface_doublet_half_duration_s:
+    group: doublet
+    type: double
+    unit: s
+    default: 1.0
+    min: 0.05
+    max: 5.0
+    desc: "Semiperiodo T½ (+A y −A). Pico espectral en ω ≈ 2.33 / T½. El código impone mínimo 0.05 s."
+  surface_doublet_recovery_s:
+    group: doublet
+    type: double
+    unit: s
+    default: 2.0
+    min: 0.0
+    max: 60.0
+    desc: "Recuperación dentro de STEP_x_ACTIVE: el estado dura 2·T½ + recuperación."
+  actuator_baseline_timeout_s:
+    group: doublet
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.05
+    max: 10.0
+    desc: "Antigüedad máxima de actuator_servos para capturar el baseline; si no, aborta."
+  elevator_servo_index:
+    group: doublet
+    type: int
+    default: -1
+    min: -1
+    max: 7
+    desc: "Índice LÓGICO 0-based en actuator_servos (2 = Actuator 3). -1 obliga a configurarlo antes del doublet."
+  aileron_servo_index:
+    group: doublet
+    type: int
+    default: -1
+    min: -1
+    max: 7
+    desc: "Índice 0-based del alerón (-1 = no configurado)."
+  rudder_servo_index:
+    group: doublet
+    type: int
+    default: -1
+    min: -1
+    max: 7
+    desc: "Índice 0-based del timón (-1 = no configurado)."
+
+  # --- Trim ---------------------------------------------------------------------
+  trim_airspeed_tolerance_mps:
+    group: trim
+    type: double
+    unit: m/s
+    default: 0.5
+    min: 0.05
+    max: 5.0
+    desc: "|V − airspeed_baseline_mps| máximo para considerar trim."
+  trim_pitch_rate_tolerance_rad_s:
+    group: trim
+    type: double
+    unit: rad/s
+    default: 0.015
+    min: 0.001
+    max: 0.5
+    desc: "|q| máximo (velocidad de cabeceo)."
+  trim_roll_rate_tolerance_rad_s:
+    group: trim
+    type: double
+    unit: rad/s
+    default: 0.02
+    min: 0.001
+    max: 0.5
+    desc: "|p| máximo (velocidad de alabeo)."
+  trim_yaw_rate_tolerance_rad_s:
+    group: trim
+    type: double
+    unit: rad/s
+    default: 0.02
+    min: 0.001
+    max: 0.5
+    desc: "|r| máximo (velocidad de guiñada)."
+  trim_roll_tolerance_deg:
+    group: trim
+    type: double
+    unit: deg
+    default: 5.0
+    min: 0.5
+    max: 30.0
+    desc: "|φ| máximo (alabeo)."
+  trim_hold_duration_s:
+    group: trim
+    type: double
+    unit: s
+    default: 2.0
+    min: 0.0
+    max: 30.0
+    desc: "Tiempo continuo (reloj PX4) que deben cumplirse todas las tolerancias."
+  trim_wait_timeout_s:
+    group: trim
+    type: double
+    unit: s
+    default: 15.0
+    min: 1.0
+    max: 120.0
+    desc: "Si no se alcanza el trim en este tiempo, el ensayo se aborta (el log indica qué criterio falló y en qué % del tiempo)."
+  trim_filter_tau_s:
+    group: trim
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.0
+    max: 5.0
+    desc: "Constante de tiempo de la media exponencial de V, p, q, r y φ sobre la que se evalúan las tolerancias. 0 = muestra a muestra (criterio anterior, sensible a ruido y turbulencia)."
+  trim_rate_spike_factor:
+    group: trim
+    type: double
+    default: 4.0
+    min: 0.0
+    max: 20.0
+    desc: "Guarda contra ráfagas: |p|, |q|, |r| instantáneos deben ser ≤ factor × tolerancia. 0 = desactivada."
+
+  # --- Óvalo -------------------------------------------------------------------
+  oval_turn_radius_m:
+    group: oval
+    type: double
+    unit: m
+    default: 30.0
+    min: 10.0
+    max: 500.0
+    desc: "Radio de los virajes de 180°. φ = atan(V²/(gR))."
+  oval_straight_length_m:
+    group: oval
+    type: double
+    unit: m
+    default: 0.0
+    min: 0.0
+    max: 3000.0
+    desc: "Longitud de recta. Con auto_size (o ≤ 0) se calcula: max(V₁·(settle+exc), V₁·(cruise+exc)) + margen, V₁ = V₀+|ΔV|. Mínimo 20 m."
+  auto_size_oval_straight:
+    group: oval
+    type: bool
+    default: true
+    desc: "Dimensionar la recta según las duraciones del ensayo."
+  oval_length_margin_m:
+    group: oval
+    type: double
+    unit: m
+    default: 30.0
+    min: 0.0
+    max: 500.0
+    desc: "Margen añadido a la recta auto-dimensionada."
+  path_lookahead_m:
+    group: oval
+    type: double
+    unit: m
+    default: 25.0
+    min: 1.0
+    max: 200.0
+    desc: "Distancia de anticipación del seguidor de trayectoria."
+  path_correction_gain:
+    group: oval
+    type: double
+    default: 1.5
+    min: 0.0
+    max: 10.0
+    desc: "Ganancia de corrección lateral."
+  turn_completion_tolerance_m:
+    group: oval
+    type: double
+    unit: m
+    default: 8.0
+    min: 1.0
+    max: 100.0
+    desc: "Tolerancia para declarar viraje completado."
+  turn_timeout_s:
+    group: oval
+    type: double
+    unit: s
+    default: 25.0
+    min: 5.0
+    max: 300.0
+    desc: "Timeout de cada viraje: si se excede, el ensayo se aborta. Debe superar πR/V."
+  use_turn_lateral_accel_ff:
+    group: oval
+    type: bool
+    default: true
+    desc: "Prealimentación de aceleración lateral V²/R en los virajes."
+  max_turn_lateral_accel_mps2:
+    group: oval
+    type: double
+    unit: m/s²
+    default: 5.0
+    min: 0.5
+    max: 20.0
+    desc: "Saturación de la aceleración lateral de prealimentación."
+
+  # --- Escalón ----------------------------------------------------------------
+  step_duration_s:
+    group: step
+    type: double
+    unit: s
+    default: 6.0
+    min: 0.1
+    max: 60.0
+    desc: "Duración del escalón (no aplica a surface_doublet)."
+  airspeed_baseline_mps:
+    group: step
+    type: double
+    unit: m/s
+    default: 15.0
+    min: 5.0
+    max: 40.0
+    desc: "Velocidad equivalente de referencia (trim). También la usa el criterio de trim y la recta."
+  airspeed_baseline_from_current:
+    group: trim
+    type: bool
+    default: false
+    desc: "true: al activar StepTest, V0 = velocidad aerodinámica filtrada actual (tau 2 s), redondeada a 0.1 m/s y limitada a [airspeed_min_mps, airspeed_max_mps]. Evita una V0 fija que no coincida con el crucero real (en los vuelos del 16 oct: V0 = 15 m/s contra ~13 m/s)."
+  airspeed_step_amplitude_mps:
+    group: step
+    type: double
+    unit: m/s
+    default: 4.0
+    min: -10.0
+    max: 10.0
+    desc: "Amplitud del escalón de velocidad. Interviene en el dimensionado de la recta (V₁ = V₀+|ΔV|) incluso con doublet."
+  height_rate_step_mps:
+    group: step
+    type: double
+    unit: m/s
+    default: 2.0
+    min: -5.0
+    max: 5.0
+    desc: "Escalón de razón de altura."
+  throttle_baseline:
+    group: step
+    type: double
+    default: 0.5
+    min: 0.0
+    max: 1.0
+    desc: "Acelerador base (throttle_direct)."
+  throttle_step_amplitude:
+    group: step
+    type: double
+    default: 0.15
+    min: -1.0
+    max: 1.0
+    desc: "Amplitud del escalón de acelerador."
+
+  # --- Límites ------------------------------------------------------------------
+  airspeed_min_mps:
+    group: limits
+    type: double
+    unit: m/s
+    default: 12.0
+    min: 5.0
+    max: 40.0
+    warn_min: 10.0
+    desc: "Saturación inferior de la consigna de velocidad (margen sobre pérdida)."
+  airspeed_max_mps:
+    group: limits
+    type: double
+    unit: m/s
+    default: 22.0
+    min: 5.0
+    max: 45.0
+    desc: "Saturación superior de la consigna de velocidad."
+
+  # --- Watchdogs --------------------------------------------------------------
+  position_message_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 1.0
+    min: 0.1
+    max: 10.0
+    desc: "Sin mensajes VehicleLocalPosition (reloj de recepción ROS 2) → aborto."
+  position_valid_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 2.0
+    min: 0.1
+    max: 10.0
+    desc: "VehicleLocalPosition sin XY válido → aborto."
+  airspeed_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 1.0
+    min: 0.1
+    max: 10.0
+    desc: "AirspeedValidated perdido/obsoleto (reloj PX4) → aborto."
+  angular_velocity_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.05
+    max: 10.0
+    desc: "VehicleAngularVelocity perdido/obsoleto → aborto."
+  attitude_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.05
+    max: 10.0
+    desc: "VehicleAttitude perdido/obsoleto → aborto."
+  heading_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 1.0
+    min: 0.1
+    max: 10.0
+    desc: "Heading no confiable/obsoleto → aborto."
+  vehicle_status_timeout_s:
+    group: watchdog
+    type: double
+    unit: s
+    default: 1.0
+    min: 0.1
+    max: 10.0
+    desc: "VehicleStatus obsoleto: sin estado de PX4 no se considera seguro continuar."
+
+  # --- Handoff ------------------------------------------------------------------
+  hold_retry_period_s:
+    group: handoff
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.1
+    max: 5.0
+    desc: "Periodo de reenvío de la solicitud HOLD (VehicleCommand) mientras no se confirme."
+  hold_transition_timeout_s:
+    group: handoff
+    type: double
+    unit: s
+    default: 5.0
+    min: 0.5
+    max: 60.0
+    desc: "Tiempo máximo para confirmar nav_state = AUTO_LOITER en VehicleStatus (un ACK no basta)."
+
+  # --- RC -----------------------------------------------------------------------
+  rc_aux_channel:
+    group: rc
+    type: int
+    default: 1
+    min: 1
+    max: 6
+    desc: "Canal auxiliar para trigger_source=rc."
+  rc_trigger_level:
+    group: rc
+    type: double
+    default: 0.5
+    min: -1.0
+    max: 1.0
+    desc: "Umbral del switch auxiliar."

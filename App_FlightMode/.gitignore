@@ -1,0 +1,39 @@
+# --- Datos pesados de vuelo (GitHub rechaza archivos > 100 MB) ---
+# Se conservan los ANALISIS.md, figuras y YAML; los ULog y CSV crudos se guardan fuera del repo.
+ensayos/**/*.ulg
+ensayos/**/ulog.zip
+ensayos/**/csv/
+ensayos/**/ros_log/
+
+# --- Instaladores de terceros ---
+instaladores/
+
+# --- Dependencias y cachés de Python (se regeneran con run.sh) ---
+studio/.pydeps/
+studio/.venv/
+studio/.deps_arch
+studio/.deps_stamp
+__pycache__/
+*.pyc
+
+# --- Temporales de LaTeX (el main.pdf sí se versiona) ---
+manual/*.aux
+manual/*.bbl
+manual/*.blg
+manual/*.fdb_latexmk
+manual/*.fls
+manual/*.log
+manual/*.out
+manual/*.toc
+manual/*.synctex.gz
+
+# --- Configuración local de editores y de Claude ---
+.vscode/
+.claude/settings.local.json
+
+# --- Secretos (nunca subir) ---
+*.token
+.flightmode_studio_token
+.env
+id_*
+*.pem

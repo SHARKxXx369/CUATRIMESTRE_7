@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "author": "Banco de pruebas FAM",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s3-devkitc-1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hx711", "id": "c1", "top": -150, "left": 230, "attrs": { "type": "50kg" } },
+    { "type": "wokwi-hx711", "id": "c2", "top": -10, "left": 230, "attrs": { "type": "50kg" } },
+    { "type": "wokwi-hx711", "id": "c3", "top": 130, "left": 230, "attrs": { "type": "50kg" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "c1:VCC", "esp:3V3.1", "red", [] ],
+    [ "c1:GND", "esp:GND.1", "black", [] ],
+    [ "c1:SCK", "esp:4", "orange", [] ],
+    [ "c1:DT", "esp:5", "green", [] ],
+
+    [ "c2:VCC", "esp:3V3.1", "red", [] ],
+    [ "c2:GND", "esp:GND.1", "black", [] ],
+    [ "c2:SCK", "esp:6", "orange", [] ],
+    [ "c2:DT", "esp:7", "green", [] ],
+
+    [ "c3:VCC", "esp:3V3.2", "red", [] ],
+    [ "c3:GND", "esp:GND.2", "black", [] ],
+    [ "c3:SCK", "esp:15", "orange", [] ],
+    [ "c3:DT", "esp:16", "green", [] ]
+  ],
+  "dependencies": {}
+}

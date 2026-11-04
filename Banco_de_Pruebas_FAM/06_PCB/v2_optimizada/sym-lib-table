@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "BancoFAM")(type "KiCad")(uri "${KIPRJMOD}/BancoFAM.kicad_sym")(options "")(descr "Simbolos del banco de empuje"))
+)

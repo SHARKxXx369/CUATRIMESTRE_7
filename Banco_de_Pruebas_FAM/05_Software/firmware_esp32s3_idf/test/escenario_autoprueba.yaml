@@ -1,0 +1,41 @@
+# Mueve las HX711 simuladas cuando la autoprueba (main/autoprueba.c) lo pide.
+# Cada "AP> PASO n PESO cX kg" del firmware tiene aquí su set-control.
+name: Autoprueba banco de empuje
+version: 1
+author: Banco de pruebas FAM
+
+steps:
+  - wait-serial: 'AUTOPRUEBA INICIO'
+
+  # Calibración con 10 kg en cada celda
+  - wait-serial: 'AP> PASO 1 PESO c1 10'
+  - set-control:
+      part-id: c1
+      control: load
+      value: 10
+  - wait-serial: 'AP> PASO 2 PESO c2 10'
+  - set-control:
+      part-id: c2
+      control: load
+      value: 10
+  - wait-serial: 'AP> PASO 3 PESO c3 10'
+  - set-control:
+      part-id: c3
+      control: load
+      value: 10
+
+  # Quitar la carga de C3 después de tararla con carga
+  - wait-serial: 'AP> PASO 4 PESO c3 0'
+  - set-control:
+      part-id: c3
+      control: load
+      value: 0
+
+  # Salto de 10 a 30 kg en C2 durante el ensayo
+  - wait-serial: 'AP> PASO 5 PESO c2 30'
+  - set-control:
+      part-id: c2
+      control: load
+      value: 30
+
+  - wait-serial: 'AUTOPRUEBA FIN'

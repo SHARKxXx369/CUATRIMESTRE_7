@@ -1,0 +1,9 @@
+[wokwi]
+version = 1
+firmware = 'build_wokwi/flasher_args.json'
+elf = 'build_wokwi/banco_empuje.elf'
+
+# La interfaz web de la ESP simulada queda en http://localhost:8180
+[[net.forward]]
+from = "localhost:8180"
+to = "target:80"

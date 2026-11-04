@@ -1,0 +1,14 @@
+# Valores base del proyecto. "sdkconfig" se genera a partir de este archivo;
+# para cambiar opciones usa menuconfig (engrane en la barra de ESP-IDF).
+CONFIG_IDF_TARGET="esp32s3"
+
+# Flash y particiones
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Tick de 1 ms: permite sondear las HX711 con resolución de 1 ms
+CONFIG_FREERTOS_HZ=1000
+
+# Los navegadores mandan encabezados largos
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024

@@ -1,0 +1,56 @@
+{
+  "ulog": "log_168_2026-10-16-12-57-18.ulg",
+  "procesado": "2026-10-16 13:17:54",
+  "duracion_log_s": 285.4,
+  "servo_index": 2,
+  "superficie": "elevator",
+  "frecuencias_registro_hz": {
+    "actuator_servos": 284.2,
+    "actuator_motors": 284.2,
+    "vehicle_angular_velocity": 284.2,
+    "vehicle_attitude": 200.0,
+    "airspeed_validated": 10.0,
+    "vehicle_local_position": 10.0,
+    "vehicle_acceleration": 200.0,
+    "vehicle_status": 2.0,
+    "vehicle_air_data": 11.5,
+    "wind": 1.0,
+    "vehicle_attitude_setpoint": 165.7,
+    "vehicle_rates_setpoint": 200.0,
+    "estimator_status_flags": 1.0,
+    "vehicle_gps_position": 8.1,
+    "battery_status": 5.0,
+    "rate_ctrl_status": 50.0,
+    "vehicle_control_mode": 2.0
+  },
+  "ventanas_steptest_s": [
+    [
+      64.97,
+      88.39
+    ],
+    [
+      88.71,
+      106.3
+    ],
+    [
+      106.52,
+      117.0
+    ],
+    [
+      117.22,
+      119.49
+    ]
+  ],
+  "doublets": [],
+  "avisos": [
+    "PX4 nunca apagó el asignador de control (DirectActuators): el nodo no ejecutó ningún doublet en este vuelo (p. ej. no se alcanzó el trim o el modo salió antes).",
+    "Hubo StepTest activo pero no se detectó ningún doublet (¿enable_surface_doublet=false, índice de servo distinto o ensayo abortado antes del STEP?)."
+  ],
+  "SDLOG_PROFILE": 155,
+  "csv_intervalo_s": [
+    6.2,
+    287.4
+  ],
+  "perfil": "hardware",
+  "ensayo": "log_168_2026-10-16-12-57-18"
+}

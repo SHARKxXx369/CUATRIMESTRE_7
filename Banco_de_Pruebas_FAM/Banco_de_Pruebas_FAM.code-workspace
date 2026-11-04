@@ -1,0 +1,9 @@
+{
+    "folders": [
+        { "name": "Firmware ESP32-S3 (ESP-IDF)", "path": "05_Software/firmware_esp32s3_idf" },
+        { "name": "Banco de Pruebas FAM", "path": "." }
+    ],
+    "settings": {
+        "cmake.configureOnOpen": false
+    }
+}

@@ -1,0 +1,111 @@
+% Reporte de estadías — Banco de pruebas para motores brushless
+% Las secciones/*.tex se GENERAN desde los LEEME.md con:  python generar_reporte.py --pdf
+% Escribe aquí solo lo que no está en los LEEME (portada, introducción, conclusiones).
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+% Azul UNAQ solo en títulos de sección
+\definecolor{azulunaq}{HTML}{0B2E59}
+\titleformat{\section}{\normalfont\Large\bfseries\color{azulunaq}}{\thesection}{0.8em}{}
+\lstset{basicstyle=\ttfamily\small, breaklines=true, frame=single, backgroundcolor=\color{gray!8},
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Í}{{\'I}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {ü}{{\"u}}1 {→}{{$\rightarrow$}}1 {µ}{{$\mu$}}1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% ---------- Datos de portada: COMPLETAR ----------
+\newcommand{\carrera}{TSU en Programación y Sistemas de Aeronaves}
+\newcommand{\empresa}{UNAQ --- Subdirección de Investigación y Posgrado}
+\newcommand{\asesorEmp}{Dr. Antonio de Jesús Flores Moreno}
+\newcommand{\asesorAcad}{Dra. Angélica María Benítez Castro}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\includegraphics[height=1.8cm]{logo_unaq.png}\par\vspace{0.4cm}
+{\Large Universidad Aeronáutica en Querétaro\par}
+{\normalsize Subdirección de Investigación y Posgrado\par}
+\vspace{1cm}
+{\large Reporte de estadías\par}
+\vspace{2cm}
+{\huge\bfseries\color{azulunaq} Banco de pruebas para motores brushless\\con ESP32\par}
+\vspace{1cm}
+\includegraphics[width=0.6\linewidth]{../03_diseno_3D/imagenes/ensamble_iso.png}\par
+\vfill
+\begin{tabular}{rl}
+Integrantes: & César Alejandro Duarte Sánchez \\
+ & Alejandro Flores López \\
+ & Ruben Torres \\
+Carrera: & \carrera \\
+Empresa: & \empresa \\
+Asesor empresarial: & \asesorEmp \\
+Asesor académico: & \asesorAcad \\
+\end{tabular}
+\vspace{1cm}
+
+{\today\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
+Para seleccionar un conjunto motor--hélice se necesitan sus curvas reales de empuje, torque, consumo y eficiencia, y las hojas de datos de los fabricantes suelen ser incompletas o muy optimistas. Este proyecto desarrolla un banco de pruebas de bajo costo, basado en una ESP32-S3, que mide esas variables de forma simultánea y permite controlar el motor desde un navegador con varias protecciones.
+
+\subsection*{Objetivo general}
+Diseñar, construir y validar un banco de pruebas para motores brushless que mida empuje, torque, RPM, voltaje y corriente, y que obtenga de forma automática la curva característica del motor.
+
+\subsection*{Objetivos específicos}
+\begin{itemize}
+\item Diseñar una estructura imprimible que separe mecánicamente el empuje del torque.
+\item Desarrollar un firmware modular y verificable, con protecciones de seguridad.
+\item Validar el firmware por simulación (SITL) antes de probarlo con hardware.
+\item Migrar el firmware a ESP-IDF conservando la misma lógica validada.
+\item Como mejora al requerimiento original, medir temperatura, humedad y presión para normalizar el empuje a aire estándar.
+\end{itemize}
+
+% ---------- Contenido generado desde los LEEME ----------
+\input{secciones/00_proyecto}
+\input{secciones/01_mecanica}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.48\linewidth]{../03_diseno_3D/imagenes/ensamble_lateral.png}\hfill
+\includegraphics[width=0.48\linewidth]{../03_diseno_3D/imagenes/ensamble_superior.png}
+\caption{Ensamble v3: vista lateral y superior.}
+\end{figure}
+
+\input{secciones/02_firmware}
+\input{secciones/03_sitl}
+\input{secciones/04_pagina}
+\input{secciones/05_demo}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.68\linewidth,height=0.45\textheight,keepaspectratio]{../05_codigo_fuente_y_pruebas/capturas_pagina/desk_panel.png}\hfill
+\includegraphics[width=0.26\linewidth,height=0.45\textheight,keepaspectratio]{../05_codigo_fuente_y_pruebas/capturas_pagina/mob_panel.png}
+\caption{Panel de control en escritorio y en celular.}
+\end{figure}
+
+\input{secciones/06_versiones}
+\input{secciones/07_solidworks}
+\input{secciones/08_progreso}
+
+\section*{Conclusiones}
+\addcontentsline{toc}{section}{Conclusiones}
+[Completar después de las pruebas con hardware: comparar las curvas medidas con las del fabricante, la repetibilidad entre corridas y las lecciones aprendidas.]
+
+Hasta este punto, separar la lógica del hardware permitió validar 167 condiciones del firmware sin la placa. También permitió encontrar un error de 43~\% en el cálculo del torque (el brazo de palanca no coincidía con el CAD) y cambiar de Arduino a ESP-IDF sin reescribir ni volver a validar la lógica de seguridad.
+
+\end{document}

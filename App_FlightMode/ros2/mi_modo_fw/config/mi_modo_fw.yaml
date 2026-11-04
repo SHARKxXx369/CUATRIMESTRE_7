@@ -1,0 +1,17 @@
+# Parámetros de MiModoFW. Los double siempre con punto decimal (5.0, no 5).
+/**:
+    ros__parameters:
+        settle_duration_s: 6.0
+        pulse_duration_s: 2.0
+        recovery_duration_s: 15.0
+        airspeed_mps: 14.0
+        height_rate_pulse_mps: 1.0
+        min_airspeed_mps: 11.0
+        # Trim sostenido antes de excitar (criterios de StepTestMode::trimReadyForStep)
+        trim_airspeed_tolerance_mps: 0.5
+        trim_pitch_rate_tolerance_rad_s: 0.015
+        trim_roll_rate_tolerance_rad_s: 0.02
+        trim_yaw_rate_tolerance_rad_s: 0.02
+        trim_roll_tolerance_deg: 5.0
+        trim_hold_duration_s: 2.0
+        trim_wait_timeout_s: 15.0

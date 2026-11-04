@@ -1,0 +1,11 @@
+/**:
+  ros__parameters:
+    enable_surface_doublet: false
+    surface_doublet_surface: "elevator"
+    surface_doublet_amplitude: 0.05
+    surface_doublet_half_duration_s: 0.5
+    surface_doublet_recovery_s: 2.0
+    actuator_baseline_timeout_s: 0.5
+    aileron_servo_index: -1
+    elevator_servo_index: 2
+    rudder_servo_index: -1

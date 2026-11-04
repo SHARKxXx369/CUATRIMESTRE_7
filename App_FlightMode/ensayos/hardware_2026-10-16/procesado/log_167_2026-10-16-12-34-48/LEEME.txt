@@ -1,0 +1,31 @@
+Ensayo procesado por FlightMode Studio
+======================================
+
+ulog/            ULog original de PX4.
+csv/             Tópicos relevantes del ULog, sólo del vuelo ± 5 s (en el aire; csv_intervalo_s en
+                 summary.json). Columna t_s = segundos desde el inicio del log (reloj de PX4, una
+                 sola base de tiempo); 'timestamp' en microsegundos. El ULog completo está en ulog/.
+analysis/        doublet_<k>.csv: señales remuestreadas a 50 Hz alrededor de cada doublet
+                 (t_rel_s = 0 al inicio de la excitación, de -3 s a 2*T_half + recuperación + 5 s).
+                 summary.json: ventanas StepTest, doublets, métricas y avisos.
+figures/         overview.png y doublet_<k>.png.
+metadata.txt     Notas, checklist y parámetros del YAML al procesar.
+
+Columnas de doublet_<k>.csv
+  delta_e_norm   comando normalizado del servo excitado (actuator_servos, orden cero)
+  p,q,r_rad_s    velocidad angular en ejes cuerpo FRD (vehicle_angular_velocity)
+  phi,theta,psi  ángulos de Euler [rad] a partir del cuaternión de vehicle_attitude
+  V_cas_m_s      velocidad calibrada (airspeed_validated)
+  h_m            altura = -z de vehicle_local_position (NED)
+  gamma_rad      ángulo de trayectoria = atan2(-vz, sqrt(vx^2 + vy^2))
+  alpha_est_rad  ESTIMACIÓN alpha ≈ theta - gamma: válida con viento nulo, alas niveladas y
+                 beta pequeño. No es una medición de ángulo de ataque.
+  ax,az_m_s2     aceleración específica en ejes cuerpo (vehicle_acceleration)
+
+Métricas preliminares (summary.json)
+  periodo_corto_preliminar / fugoide_preliminar: omega_n y zeta por extremos sucesivos de la
+  respuesta tras el doublet (q para el periodo corto; V para el fugoide si la recuperación
+  >= 8 s). OJO: en la recuperación vuelven los controladores de PX4, así que es respuesta en
+  LAZO CERRADO; suele estar muy amortiguada y entonces no hay 3 extremos alternos (null).
+  Son una primera aproximación; la identificación formal requiere el modelo y el método del
+  manual (error de ecuación / error de salida).
