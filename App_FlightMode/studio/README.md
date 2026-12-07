@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 FlightMode Studio es un panel web para **orquestar, monitorear y configurar modos de vuelo
@@ -74,7 +74,7 @@ basta con agregar un perfil y un esquema.
  Navegador (PC / tablet / teléfono)
         │ HTTP + WebSocket (token)
         ▼
- ┌──────────────────── Raspberry Pi 4  o  WSL2 ────────────────────┐
+ ┌──────────────────── Raspberry Pi 5  o  WSL2 ────────────────────┐
  │ servidor FlightMode Studio (Python, FastAPI)                     │
  │   ├─ orquestador ──► tmux, socket "flightmode"                   │
  │   │                    ├─ fm_<perfil>_agent  MicroXRCEAgent      │
@@ -468,12 +468,24 @@ perfil SITL necesita además PX4, ROS 2 Jazzy y el workspace (ver `manual/main.t
 | **▶ Iniciar perfil** | Arranca todas las terminales en orden de dependencias. |
 | **■ Detener todo** | Ctrl-C ordenado en orden inverso (nodo antes que agente) y cierra las sesiones. |
 | **ABORTAR ensayo** | `<nodo>/abort` (std_srvs/Trigger). Muestra si fue por el puente o la CLI y cuántos ms tardó. **No sustituye al switch RC.** |
-| **Aviso rojo** (bajo la barra) | Aparece cuando la salida del nodo contiene `STEPTEST ABORTADO: <motivo>` o `PX4 reporta FAILSAFE` (regex `alerts` del perfil). Muestra el motivo exacto (p. ej. *Timeout del giro 1*, *AirspeedValidated perdido*). **Entendido** lo oculta hasta que aparezca un aviso distinto. |
+| **MODO BANCO** (amarillo) | Visible mientras el modo banco está activo (pestaña Diagnóstico): los límites de vuelo de los parámetros sólo avisan. **Debe estar apagado antes de volar.** |
+| **⏱ Pi atrasada/adelantada … — sincronizar** | Aparece si el reloj de la Pi difiere > 60 s del de tu teléfono/laptop. Al pulsarlo pone la hora de la Pi con la del navegador. Requiere instalar una vez `sudo bash ~/App_FlightMode/studio/tools/permitir_hora.sh` (regla de sudoers sólo para `date -s`). |
+| **Aviso rojo** (bajo la barra) | Aparece cuando la salida del nodo contiene `STEPTEST ABORTADO: <motivo>` o `PX4 reporta FAILSAFE` (regex `alerts` del perfil), cuando el enlace PX4 se degrada, cuando la Pi tiene **bajo voltaje o limitación** (o lo tuvo desde el arranque), o cuando una terminal no pudo arrancar porque **otro proceso tiene el UART**. Muestra el motivo exacto (p. ej. *Timeout del giro 1*, *AirspeedValidated perdido*). **Entendido** lo oculta hasta que aparezca un aviso distinto. |
 
 ### 5.2 Terminales
 
 - **Tarjetas de telemetría** (arriba): valor actual y gráfica de los últimos 60 s de cada
   tópico numérico de `monitors`. En gris = sin datos recientes (> 2 s).
+- **Tarjeta "Alimentación Raspberry Pi"** (si el perfil tiene `power: true`): lee
+  `vcgencmd get_throttled`, la entrada de 5 V (`pmic_read_adc EXT5V_V`, Pi 5) y la temperatura
+  cada 2 s, con o sin navegador abierto:
+  - *OK*: sin problemas;
+  - *AVISO*: hubo bajo voltaje/limitación desde el arranque, o la entrada de 5 V está por debajo de 4.85 V;
+  - *BAJO VOLTAJE* / *LIMITADA*: está ocurriendo ahora (aviso rojo; la Pi puede reiniciarse).
+
+  Cada cambio queda en `records_dir/logs/<fecha>_energia.log` (y un resumen cada 10 s mientras
+  dure). Al arrancar, el servidor revisa el arranque anterior (`journalctl -b -1`): si hubo
+  avisos de bajo voltaje lo indica, porque un reinicio por alimentación borra el estado.
 - **Tarjeta "Enlace PX4 → computadora"** (si el perfil define `link`): frecuencia de llegada de
   tópicos clave de PX4 con semáforo:
   - *OK*: todo en su frecuencia;
@@ -549,12 +561,12 @@ Cada comprobación muestra ✓ / ! / ✗, el detalle y, si falla, el comando par
 | Build al día | Ningún `.cpp/.hpp/CMakeLists/package.xml` es más nuevo que el ejecutable. |
 | Micro XRCE-DDS Agent | `MicroXRCEAgent` en el PATH. |
 | tmux | Instalado. |
-| Puerto serie + permisos | (hardware) el dispositivo existe y el usuario puede leer/escribir (`dialout`). |
+| Puerto serie + permisos | (hardware) el dispositivo existe, el usuario puede leer/escribir (`dialout`) y **ningún otro proceso lo tiene abierto** (p. ej. un `MicroXRCEAgent` lanzado a mano por SSH: dos agentes en el mismo UART no reciben nada y no dan un error claro). El agente de la propia app no cuenta. Además, T1 no arranca si el UART está ocupado: la tarjeta muestra el PID a cerrar. |
 | Consola serie deshabilitada | (hardware) `cmdline.txt` sin `console=serial0/ttyAMA0`. |
 | PX4-Autopilot (SITL) | (SITL) el árbol de PX4 existe. |
 | **Tópicos publicados por el firmware** | (SITL) compara los `/fmu/out` que usa el nodo con `publications:` de `dds_topics.yaml` del PX4 en `px4_dir`. PX4 v1.17 de fábrica **no publica** `vehicle_angular_velocity` (viene comentado), `actuator_servos`, `actuator_motors` ni `vehicle_acceleration`: el nodo StepTest no arranca y el doublet no captura el *baseline*. Avisa también si el YAML cambió y falta recompilar. |
-| Archivo de parámetros | Estructura `/**: ros__parameters:`, tipos y rangos; avisa si `enable_surface_doublet = true`. |
-| Índice de servo del elevador | (hardware) `elevator_servo_index` contra el valor **verificado físicamente** (`servo_index_verified` en el perfil) y contra el YAML de SITL. |
+| Archivo de parámetros | Estructura `/**: ros__parameters:`, tipos y rangos; avisa si `enable_surface_doublet = true`. **Límites de vuelo** (`flight_min`/`flight_max` del esquema, p. ej. amplitud del doublet ≤ 0.15, `airspeed_min_mps` ≥ 10, envolvente activa): fuera de ellos es ✗, salvo con el **modo banco** (botón en esta pestaña), donde sólo avisa. Se evalúa con el valor efectivo (YAML o default del código). |
+| Índice de servo del elevador | (hardware) compara `elevator/aileron/rudder_servo_index` con `CA_SV_CS<i>_TYPE` del **ULog más reciente** (bandeja y ensayos): si el índice no es esa superficie en PX4 es ✗ y propone el correcto. Además, contra el valor **verificado físicamente** (`servo_index_verified`) y contra el YAML de SITL. En el Bixler: `[0]` alerón, `[1]` elevador, `[2]` timón (el 2 del SITL `rc_cessna` movería el timón). |
 | **Suscripciones sin publicador (en vivo)** | Con el nodo corriendo, lista sus suscripciones con 0 publicadores y propone la variante que sí se publica (p. ej. `/fmu/out/airspeed_validated` → `_v1` en PX4 v1.17). Es ✗ si es un tópico `/fmu/out/*`. |
 
 **Revisión estática de mensajes (sin Pixhawk).** `tools/revisar_mensajes.sh` compara cada
@@ -574,7 +586,8 @@ resuelve la versión (`px4Topic<T>(...)`, `getMessageNameVersion<T>()` o los hel
 - **Checklist** del perfil (configurable en `profiles.yaml`). Las marcas se guardan en el
   navegador; **Reiniciar** las borra.
 - **Registrar ensayo** crea `records_dir/ensayo_NNN/` con:
-  - `metadata.txt`: fecha, host, perfil, estado del nodo, notas, checklist marcado y todos
+  - `metadata.txt`: fecha, **fecha del navegador y desfase del reloj de la Pi** (en campo la
+    Pi no tiene hora fiable), host, perfil, estado del nodo, notas, checklist marcado y todos
     los parámetros.
   - copia del YAML usado;
   - carpetas vacías `csv/`, `figures/`, `analysis/` para el post-proceso del ULog
@@ -587,7 +600,9 @@ Convierte el ULog de PX4 en un paquete listo para la identificación.
 | Elemento | Función |
 |---|---|
 | **ULog disponibles** | Archivos `.ulg` de `ulog_dir` (variable del perfil). SITL: `~/PX4-Autopilot/build/px4_sitl_default/rootfs/log` (PX4 los escribe al armar). Hardware: `records_dir/ulog_inbox/`. |
-| **Subir .ulg** | Para hardware: descarga el log en QGC (*Analyze Tools → Log Download*) y súbelo desde el navegador; queda en `ulog_dir/subidos/`. Se comprueba la cabecera ULog. |
+| **Subir .ulg** | Alternativa: descarga el log en QGC (*Analyze Tools → Log Download*) y súbelo desde el navegador; queda en `ulog_dir/subidos/`. Se comprueba la cabecera ULog. |
+| **Revisar vuelo** | Triage en segundos de cualquier ULog: vuelos (despegue/aterrizaje), modos y failsafes, pérdida de RC, CAS mínima y tiempo por debajo de `FW_AIRSPD_STALL`, alabeo/cabeceo máximos, descenso máximo, detector de fallas, batería y mensajes de PX4, con una figura (sticks, servos/motor, actitud, CAS/velocidad suelo, altura). El veredicto queda junto al ULog en la lista (`ulog_dir/triage/`). Detecta las pérdidas de los vuelos 226 y 229 del 23 oct. |
+| **Descargar de la Pixhawk** | Con cable USB Pixhawk → Pi (`mavlink_dev: auto` → `/dev/serial/by-id/*PX4*` o `/dev/ttyACM*`): lista los logs de la tarjeta y descarga los elegidos por MAVLink (~250 kB/s) a `ulog_dir/pixhawk/`; cada uno se revisa solo. El TELEM2 del agente DDS no transporta MAVLink. En la PC (QGC cerrado): `python -m server.px4logs list COM3` / `get COM3 <carpeta> --ids 228,229`. |
 | **Procesar en** | *ensayo nuevo* crea `ensayo_NNN/` (con las notas y el checklist de la pestaña Checklist); o elige el ensayo que registraste antes del vuelo para usar **su** copia del YAML (los parámetros con los que se voló). |
 | **Procesar** | Genera el ensayo y su ZIP; un solo proceso a la vez. Medido en SITL: 8–12 s y ZIP de 21–29 MB si PX4 se inició poco antes del vuelo; 30 s y ~80 MB si quedó varios minutos encendido en tierra (SITL registra desde el arranque; en la Pixhawk sólo de armado a desarmado). |
 | **Ensayos procesados** | Por ensayo: avisos de calidad, `SDLOG_PROFILE`, nº de doublets, tabla por doublet (A± medida, q pico, Δθ, ΔV, ω_n y ζ preliminares de periodo corto y fugoide), miniaturas (clic = tamaño completo) y **Descargar ZIP**. El ZIP se regenera si cambió algún archivo. |
@@ -644,7 +659,7 @@ deja copia en `config/.flightmode_bak/`. Las terminales en ejecución no se rein
    reciente → revisar avisos y figuras → **Descargar ZIP**.
 9. **■ Detener todo**.
 
-### 6.2 Ensayo de banco (Raspberry Pi 4 + Pixhawk 6X, hélice desmontada)
+### 6.2 Ensayo de banco (Raspberry Pi 5 + Pixhawk 6X, hélice desmontada)
 
 1. `./run.sh --host 0.0.0.0` en la Pi; abre la URL en la laptop. Perfil **Hardware**.
 2. **Diagnóstico** en verde. Si "Índice de servo" avisa, verifica la salida física en QGC
@@ -676,7 +691,7 @@ defaults: &defaults            # variables comunes (ancla YAML)
 
 profiles:
   hardware:
-    title: "Hardware · Raspberry Pi 4 + Pixhawk 6X"
+    title: "Hardware · Raspberry Pi 5 + Pixhawk 6X"
     vars: {<<: *defaults, serial_dev: /dev/ttyAMA0, baud: 921600}
     checks: [ros, workspace, build_fresh, agent, tmux, serial, cmdline, params, servo_index, topics]
     terminals:
@@ -1060,3 +1075,23 @@ el campo lo indica.
   sostiene (en tierra el viento lo empuja hacia atrás). El sistema `WindEffects` (ráfagas)
   empeoraba el problema y se retiró.
 - `enviar_a_pi.ps1` da permiso de ejecución también a `tools/*.sh` (tar desde Windows lo pierde y el arranque automático `iniciar_app.sh` fallaba).
+
+**2026-11-12 — Raspberry Pi 5, envolvente de vuelo y mejoras tras los choques del 23 oct**
+- **Nodo:** aborto por **envolvente de vuelo** → HOLD si, de forma sostenida
+  (`envelope_violation_time_s` = 0.5 s, reloj del nodo), la CAS < `envelope_min_airspeed_mps` (10),
+  |alabeo| > `envelope_max_roll_deg` (45) o |cabeceo| > `envelope_max_pitch_deg` (30). Validado en
+  SITL: CAS mínima 30 → aborto a los 0.5 s; alabeo máximo 5° → aborto en el primer giro; límites
+  normales → ensayo completo sin aborto falso (alabeo máx. 18°, cabeceo 3.5°, CAS mín. 13.4 m/s).
+- **Diagnóstico:** índice de servo contra `CA_SV_CS*_TYPE` del último ULog; límites de vuelo con
+  **modo banco** explícito; UART ocupado por otro proceso (y T1 no arranca).
+- **Alimentación de la Pi:** tarjeta, aviso rojo y `logs/<fecha>_energia.log`.
+- **Hora:** distintivo ⏱ y sincronización desde el navegador (`tools/permitir_hora.sh`, una vez);
+  `metadata.txt` guarda la hora del navegador y el desfase.
+- **Datos:** «Revisar vuelo» (triage) y «Descargar de la Pixhawk» por MAVLink (`server/px4logs.py`,
+  también como CLI en la PC).
+- **Instalación:** `pymavlink` en `requirements.txt`; `run.sh` ya no se queda esperando a pip sin
+  internet (falla en ~5 s y arranca con las dependencias actuales). `enviar_a_pi.ps1` sincroniza las
+  fuentes del nodo y `step_test.yaml` (SITL) en `~/ros2_ws/src/step_test_mode` (nunca `Step_Test.YAML`),
+  extrae con la hora de la Pi (`tar -m`) y compila con `-CompilarNodo`.
+- **Perfil hardware:** título Pi 5, `power: true`, `mavlink_dev: auto`, checklist con alimentación,
+  hora y modo banco.

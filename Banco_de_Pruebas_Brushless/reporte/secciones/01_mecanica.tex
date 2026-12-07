@@ -5,7 +5,7 @@
 Ejes: X = eje del motor/empuje, Y = vertical, Z = lateral. Unidades en mm.
 Todo es paramétrico: \texttt{fuente/\allowbreak{}banco\_cad.py} (cambia \texttt{P[...]}, vuelve a correr \texttt{export.py}).
 
-\subsection{Cómo funciona (3 ideas)}
+\subsection{Cómo funciona v3 (3 ideas; el ensamble final usa un brazo de 22.7 mm, ver abajo)}
 \begin{enumerate}
 \item Empuje: 1 celda VERTICAL en la torre. El bloque cuelga de su extremo libre; el eje del motor (Y=80) coincide con la altura de los tornillos del bloque (Y 75--87).
 \item Torque: 2 celdas HORIZONTALES a Z = $\pm$35 mm del eje. Torque = (F\_A - F\_B)$\cdot$35 mm. El peso, el empuje y la deriva térmica son iguales en las dos y se restan.
@@ -44,3 +44,30 @@ La carpeta \texttt{solidworks\_v4\_prototipo/\allowbreak{}} tiene 16 piezas y un
 \end{itemize}
 
 Falta: rodamientos, tornillería, topes, sujeción de las flexiones, cables, mampara, relaciones de posición, simulación y medir las piezas reales. Si se adopta, el brazo del firmware debe pasar a 2 cm.
+
+\subsection{Ensamble final para imprimir (\texttt{ensamble\_final/\allowbreak{}})}
+
+\texttt{Ensamble Banco.SLDASM} es el diseño que se va a imprimir. Sus piezas propias (\texttt{Base}, \texttt{Base MAESP32}, \texttt{Celda de Carga}, \texttt{Part31}, \texttt{Part52}) están en la misma carpeta; las demás son piezas virtuales guardadas dentro del ensamble. Abrir siempre desde esta carpeta para que SolidWorks encuentre las referencias.
+
+\begin{figure}[H]\centering\includegraphics[width=0.8\linewidth]{../03_diseno_3D/imagenes/ensamble_final_iso.png}\caption{Ensamble final}\end{figure}
+
+Revisión hecha con la API de SolidWorks (sin modificar el archivo):
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Concepto & Resultado \\ \hline
+Componentes & 15 (7 de archivo y 8 virtuales), 22 relaciones de posición \\ \hline
+Interferencias & 0 \\ \hline
+Cadena de carga & Base $\rightarrow$ soporte $\rightarrow$ celda de empuje vertical $\rightarrow$ bloque $\rightarrow$ 2 celdas de torque horizontales $\rightarrow$ bloque del motor $\rightarrow$ placa del motor \\ \hline
+Brazo de torque & 22.7 mm del eje del motor a cada celda (centro de la placa del motor a la línea media de cada celda) \\ \hline
+Altura del eje & \textasciitilde{}105 mm sobre la cara superior de la base \\ \hline
+Modelo de celda & 75.1 $\times$ 12.6 $\times$ 12.6 mm \\ \hline
+\end{tabularx}\end{center}
+
+Consecuencias y pendientes:
+
+\begin{itemize}
+\item El firmware usa ahora \textbf{2.27 cm} como brazo por defecto. Si las piezas impresas cambian, ajústalo en la página (Ajustes $\rightarrow$ brazo de torque).
+\item \textbf{Holgura de la hélice:} con el eje a \textasciitilde{}105 mm, una hélice de 8" (radio 101.6 mm) pasa a \textasciitilde{}3.5 mm de la altura de la base y una de 7" a \textasciitilde{}16 mm. El motor no está en el ensamble, así que no se pudo comprobar si la hélice queda sobre la base o fuera de su borde. Conviene subir el eje o dejar la hélice claramente fuera de la base: además del riesgo de choque, una superficie tan cerca reduce el empuje medido.
+\item El modelo de la celda mide 75 mm de largo; las TAL220 de 5 y 10 kg suelen medir 80 $\times$ 12.7 $\times$ 12.7 mm. Mide las tuyas con calibrador antes de imprimir.
+\item \texttt{03\_diseno\_3D/\allowbreak{}ensamble\_banco\_v3.SLDASM} es la importación del STEP v3 y no forma parte del ensamble final.
+\end{itemize}

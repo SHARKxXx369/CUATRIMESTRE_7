@@ -16,6 +16,20 @@ Banco para caracterizar motores brushless con hélice. Mide empuje, torque, RPM,
 \texttt{PROGRESO.md} & Qué está hecho y qué falta \\ \hline
 \end{tabularx}\end{center}
 
+\subsection{Sensores}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Medición & Componente \\ \hline
+Empuje & Celda de carga de 10 kg + HX711 \\ \hline
+Torque & 2 celdas de 5 kg + 2 HX711 (diferencial) \\ \hline
+Voltaje & Módulo divisor FZ0430 (0--25 V) + 10 k$\Omega$ \\ \hline
+Corriente & ACS758LCB-100B \\ \hline
+RPM & Módulo infrarrojo TCRT5000 \\ \hline
+Temperatura, humedad y presión & BME280 (mejora al requerimiento original) \\ \hline
+\end{tabularx}\end{center}
+
+Todo lo lee una ESP32-S3-DevKitC-1; pines y conexiones en \texttt{01\_firmware\_ESP32/\allowbreak{}LEEME.md}.
+
 \subsection{Uso rápido}
 
 \begin{enumerate}

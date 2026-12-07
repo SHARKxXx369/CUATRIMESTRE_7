@@ -108,7 +108,7 @@ align=center,text width=4.2cm,minimum height=0.85cm,font=\small}}
      Universidad Aeronáutica en Querétaro (UNAQ)\\
      Subdirección de Investigación y Posgrado\\
 }
-\date{1 de octubre de 2026} % Editar la fecha de cierre del proyecto.
+\date{27 de noviembre de 2026} % Editar la fecha de cierre del proyecto.
 
 \begin{document}
 
@@ -117,7 +117,7 @@ align=center,text width=4.2cm,minimum height=0.85cm,font=\small}}
 \vspace{0.5cm}
 \begin{center}
     \textbf{Controlador de vuelo:} Holybro Pixhawk 6X.\\
-    \textbf{Computadora de vuelo:} Raspberry Pi 4.\\
+    \textbf{Computadora de vuelo:} Raspberry Pi 5.\\
     \textbf{Entorno de desarrollo:} Windows 11 + WSL2 + Ubuntu 24.04 LTS.\\
     \textbf{Firmware:} PX4 v1.17.0.\\
     \textbf{Middleware:} Micro XRCE-DDS.\\
@@ -266,7 +266,7 @@ La arquitectura consolidada queda dividida en dos escenarios.
 \caption{Cadena SITL. Consigna, velocidad y aceleración se intercambian con el nodo.}
 \end{figure}
 En SITL, PX4 y el agente Micro XRCE-DDS se ejecutan en WSL2. 
-\\\textbf{Nota:}La Raspberry Pi 4 \textbf{no participa en esta cadena}.
+\\\textbf{Nota:}La Raspberry Pi 5 \textbf{no participa en esta cadena}.
 
 \subsection{Hardware real}
 En hardware real, PX4 ejecuta el \textbf{cliente} Micro XRCE-DDS y la Raspberry Pi ejecuta el \textbf{agente} y el nodo ROS 2.
@@ -274,7 +274,7 @@ En hardware real, PX4 ejecuta el \textbf{cliente} Micro XRCE-DDS y la Raspberry 
 \begin{tikzpicture}[>=Stealth,node distance=1.2cm]
 \node[manualbox] (pix) {Pixhawk 6X\\PX4 v1.17 / XRCE-DDS Client};
 \node[manualbox,left=1.8cm of pix] (qgc) {Windows 11\\QGroundControl};
-\node[manualbox,below=of pix] (pi) {Raspberry Pi 4 / Ubuntu 24.04\\ROS 2 Jazzy / XRCE-DDS Agent\\step\_test\_node};
+\node[manualbox,below=of pix] (pi) {Raspberry Pi 5 / Ubuntu 24.04\\ROS 2 Jazzy / XRCE-DDS Agent\\step\_test\_node};
 \node[manualbox,below=of qgc] (plane) {Aeronave de ala fija\\Sensores, motor y superficies};
 \draw[<->] (qgc)--node[above,font=\scriptsize,align=center,text width=1.6cm]{MAVLink\\USB}(pix);
 \draw[<->] (pix)--node[right,font=\scriptsize,align=left]{TELEM 2 / UART\\921600 baud}(pi);
@@ -316,7 +316,7 @@ La trayectoria consiste;
 \subsection{Hardware}
 \begin{itemize}
     \item Holybro Pixhawk 6X.
-    \item Raspberry Pi 4 y fuente de alimentación adecuada.
+    \item Raspberry Pi 5 y fuente de alimentación adecuada.
     \item Aeronave de ala fija.
     \item Módulo de poder compatible con el sistema.
     \item Sensor de velocidad de aire.
@@ -905,7 +905,7 @@ ament_package()
 
 \subsection{Compilar, ejecutar y seleccionar el modo}
 \begin{lstlisting}[language=bash]
-# WSL2 / Raspberry Pi 4: copiar el paquete al workspace y compilar
+# WSL2 / Raspberry Pi 5: copiar el paquete al workspace y compilar
 cp -r ros2/mi_modo_fw ~/ros2_ws/src/
 cd ~/ros2_ws
 source /opt/ros/jazzy/setup.bash
@@ -1217,7 +1217,7 @@ install(DIRECTORY config
 
 ament_package()
 \end{lstlisting}
-El archivo CMakeLists describe cómo construir e instalar el ejecutable ROS 2. En hardware este binario se ejecuta en la Raspberry Pi 4; no es un módulo NuttX que se carga en la Pixhawk.
+El archivo CMakeLists describe cómo construir e instalar el ejecutable ROS 2. En hardware este binario se ejecuta en la Raspberry Pi 5; no es un módulo NuttX que se carga en la Pixhawk.
 
 Compilar:
 \begin{lstlisting}[language=bash]
@@ -1501,7 +1501,7 @@ Type: px4_msgs/msg/AirspeedValidated   Publisher count: 1   Subscription count: 
 \end{lstlisting}
 Lo mismo ocurrió con \texttt{vehicle\_local\_position}. Ese caso correspondía a una \textbf{versión antigua} del nodo instalada en WSL2. \textbf{\texttt{VehicleStatus} también tiene versión 1}, de modo que una confirmación del \textit{handoff} (\texttt{HANDOFF\_HOLD} $\rightarrow$ \texttt{COMPLETE}) que leyera \texttt{/fmu/out/vehicle\_status} sin sufijo nunca podría confirmar el modo final.
 
-\textbf{Versión consolidada.} El código actual de \texttt{step\_test\_mode} (Raspberry Pi 4 y, desde el 9 de octubre de 2026, también WSL2) resuelve la versión con una función propia que lee \texttt{MESSAGE\_VERSION} en compilación:
+\textbf{Versión consolidada.} El código actual de \texttt{step\_test\_mode} (Raspberry Pi 5, antes Pi 4, y, desde el 9 de octubre de 2026, también WSL2) resuelve la versión con una función propia que lee \texttt{MESSAGE\_VERSION} en compilación:
 \begin{lstlisting}[language=C++]
 template<typename T>
 std::string px4Topic(const std::string& base)
@@ -1536,7 +1536,7 @@ FlightMode Studio automatiza esta revisión en el diagnóstico ``Suscripciones s
 
 \textbf{Revisión estática} (sin Pixhawk). El script \texttt{studio/tools/revisar\_mensajes.sh} compara cada tópico \texttt{/fmu/*} del código con \texttt{MESSAGE\_VERSION} de \texttt{px4\_msgs} y reconoce si el código ya resuelve la versión (\texttt{px4Topic<T>}, \texttt{getMessageNameVersion<T>} o los \textit{helpers} \texttt{px4\_ros2::Odometry*}):
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4 o WSL2
+# Raspberry Pi 5 o WSL2
 ~/App_FlightMode/studio/tools/revisar_mensajes.sh step_test_mode ~/ros2_ws
 #  OK /fmu/out/vehicle_status   v1, el codigo agrega _v1
 #  Resultado: sin topicos desactualizados.
@@ -1982,7 +1982,7 @@ Los watchdogs de pérdida total de recepción utilizan un reloj monotónico loca
 Si el reloj experimental se actualiza sólo al recibir posición y el enlace se interrumpe, ese reloj deja de avanzar; no puede detectar por sí mismo la pérdida. El tiempo de sistema ROS puede saltar por ajustes del reloj, y \texttt{node.now()} puede detenerse si depende de \texttt{/clock}. Se documenta por separado actualidad de mensaje, actualidad de muestra válida y avance del reloj experimental. Reinicios de PX4, saltos hacia atrás y cambios de origen de posición requieren revalidación y cancelación del ensayo activo.
 \begin{table}[htbp]\centering\small
 \begin{tabularx}{\textwidth}{l X X}
-\toprule Uso & SITL & Pi 4 + Pixhawk 6X \\
+\toprule Uso & SITL & Pi 5 + Pixhawk 6X \\
 \midrule
 Duraciones de excitación & Tiempo de dinámica simulado o PX4 verificado. & Tiempo de PX4 coherente y monotónico verificado. \\
 Ausencia de recepción DDS & Reloj steady local; tratar pausa del simulador explícitamente. & Reloj steady local de la Pi. \\
@@ -2085,16 +2085,16 @@ El mismo ensayo puede contener componentes de ambas dinámicas; el procesamiento
 
 \section{Preparación del firmware y hardware}
 
-\subsection{Conexión Pixhawk 6X – Raspberry Pi 4}
+\subsection{Conexión Pixhawk 6X – Raspberry Pi 5}
 El enlace documentado utiliza TELEM 2 y UART.
 
-La tabla supone que el UART de la Pi está habilitado y enrutado a GPIO14/GPIO15. En la Raspberry Pi 4 el UART de GPIO14/GPIO15 aparece como \texttt{/dev/ttyAMA0} solo después de liberarlo del Bluetooth con \texttt{dtoverlay=disable-bt}; se verifica el dispositivo de esa configuración y no se deduce el cableado a partir del nombre. El UART trabaja a niveles lógicos de 3.3 V. Se utiliza el pinout de la base concreta de Pixhawk 6X y se comprueba que ningún otro periférico ocupe el mismo puerto.
+La tabla supone que el UART de la Pi está habilitado y enrutado a GPIO14/GPIO15. En la Raspberry Pi 5 (vigente desde el 12 de noviembre de 2026) el UART de GPIO14/GPIO15 aparece como \texttt{/dev/ttyAMA0} con el overlay \texttt{[pi5] uart0-pi5}; en la Pi 4, solo después de liberarlo del Bluetooth con \texttt{dtoverlay=disable-bt}; se verifica el dispositivo de esa configuración y no se deduce el cableado a partir del nombre. El UART trabaja a niveles lógicos de 3.3 V. Se utiliza el pinout de la base concreta de Pixhawk 6X y se comprueba que ningún otro periférico ocupe el mismo puerto.
 
 \begin{table}[htbp]
     \centering
     \begin{tabular}{|l|l|}
         \hline
-        \textbf{Pixhawk 6X TELEM 2} & \textbf{Raspberry Pi 4} \\ \hline
+        \textbf{Pixhawk 6X TELEM 2} & \textbf{Raspberry Pi 5} \\ \hline
         Pin 2 TXD & GPIO 15 / RXD / pin físico 10 \\ \hline
         Pin 3 RXD & GPIO 14 / TXD / pin físico 8 \\ \hline
         Pin 6 GND & GND / pin físico 6 \\ \hline
@@ -2126,7 +2126,7 @@ La tabla supone que el UART de la Pi está habilitado y enrutado a GPIO14/GPIO15
     \item Una sola fuente a la vez: USB-C sólo en banco, regulador sólo en vuelo.
     \item Regulador con entrada de al menos 36--40~V para una 4S, o un BEC de 2--6S. Electrolítico de 220--470~$\mu$F/35~V en su entrada (su resistencia serie aumenta $\zeta$) y conector antichispa en la batería.
     \item Fusible de 2--3~A y TVS SMBJ5.0A junto a la placa. Si el regulador falla en corto, el TVS conduce y el fusible abre; el TVS solo no soporta 16~V continuos.
-    \item Entrada por el conector principal de la placa (USB-C en Pi 4, entrada de 5~V de la placa base en CM4), no por el GPIO. Cableado soldado o con conectores con seguro, de 20--22~AWG; potenciómetro del regulador fijado.
+    \item Entrada por el conector principal de la placa (USB-C en Pi 4 y Pi 5, entrada de 5~V de la placa base en CM4), no por el GPIO. Cableado soldado o con conectores con seguro, de 20--22~AWG; potenciómetro del regulador fijado.
     \item Ajuste a 5.10--5.15~V \emph{con carga} y pico al conectar la batería $\le5.3$~V, medidos con osciloscopio en la entrada y la salida del regulador.
 \end{itemize}
 
@@ -2223,7 +2223,7 @@ Después de modificar los parámetros, reiniciar PX4 y comprobar desde la consol
 uxrce_dds_client status
 \end{lstlisting}
 
-\subsection{Instalación del entorno en la Raspberry Pi 4}
+\subsection{Instalación del entorno en la Raspberry Pi 5}
 La Raspberry Pi debe ejecutar Ubuntu 24.04 y disponer de ROS 2 Jazzy.
 
 Actualizar:
@@ -2283,7 +2283,7 @@ source install/setup.bash
 
 \section{FlightMode Studio: orquestación y diseño de ensayos}
 \label{sec:studio}
-FlightMode Studio es una aplicación web desarrollada en el proyecto (carpeta \texttt{studio/}). Sustituye la gestión manual de las cuatro a seis terminales del ensayo y agrupa en una sola interfaz el diseño de parámetros, el diagnóstico y el registro. Corre en la Raspberry Pi 4 (hardware) o en WSL2 (SITL), y se usa desde el navegador de la laptop, una tablet o un teléfono. El manual detallado está en \texttt{studio/README.md}.
+FlightMode Studio es una aplicación web desarrollada en el proyecto (carpeta \texttt{studio/}). Sustituye la gestión manual de las cuatro a seis terminales del ensayo y agrupa en una sola interfaz el diseño de parámetros, el diagnóstico y el registro. Corre en la Raspberry Pi 5 (hardware) o en WSL2 (SITL), y se usa desde el navegador de la laptop, una tablet o un teléfono. El manual detallado está en \texttt{studio/README.md}.
 
 \subsection{Arquitectura}
 \begin{figure}[htbp]\centering
@@ -2308,21 +2308,21 @@ FlightMode Studio es una aplicación web desarrollada en el proyecto (carpeta \t
 
 \subsection{Instalación y arranque}
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4 (hardware) o WSL2 (SITL)
+# Raspberry Pi 5 (hardware) o WSL2 (SITL)
 sudo apt install -y tmux
 cd ~/App_FlightMode/studio
 chmod +x run.sh
 ./run.sh --host 0.0.0.0      # imprime http://<host>:8800/?token=XXXX
 \end{lstlisting}
-La primera ejecución instala sus dependencias de Python de forma aislada (\texttt{.venv/} o \texttt{.pydeps/}) y requiere internet; después funciona sin conexión. Esas dependencias contienen binarios compilados para la arquitectura de la máquina (x86\_64 en la PC, aarch64 en la Raspberry Pi 4). Por eso no se copian entre equipos, y \texttt{run.sh} las reinstala si detecta que cambió la arquitectura.
+La primera ejecución instala sus dependencias de Python de forma aislada (\texttt{.venv/} o \texttt{.pydeps/}) y requiere internet; después funciona sin conexión. Esas dependencias contienen binarios compilados para la arquitectura de la máquina (x86\_64 en la PC, aarch64 en la Raspberry Pi 5). Por eso no se copian entre equipos, y \texttt{run.sh} las reinstala si detecta que cambió la arquitectura.
 
-\textbf{Envío a la Raspberry Pi 4.} La Pi debe tener ya ROS 2 Jazzy, el workspace compilado, \texttt{MicroXRCEAgent}, el UART configurado y \texttt{tmux}/\texttt{openssh-server} instalados. El script \texttt{studio/tools/enviar\_a\_pi.ps1} empaqueta la app, la plantilla y la guía (unos 130 KB, sin dependencias), las copia por \texttt{scp} y las desempaqueta en \texttt{\textasciitilde/App\_FlightMode}. Conserva el \texttt{profiles.yaml} existente en la Pi, que puede contener ajustes propios como \texttt{servo\_index\_verified}:
+\textbf{Envío a la Raspberry Pi 5.} La Pi debe tener ya ROS 2 Jazzy, el workspace compilado, \texttt{MicroXRCEAgent}, el UART configurado y \texttt{tmux}/\texttt{openssh-server} instalados. El script \texttt{studio/tools/enviar\_a\_pi.ps1} empaqueta la app, la plantilla y la guía (unos 130 KB, sin dependencias), las copia por \texttt{scp} y las desempaqueta en \texttt{\textasciitilde/App\_FlightMode}. Conserva el \texttt{profiles.yaml} existente en la Pi, que puede contener ajustes propios como \texttt{servo\_index\_verified}:
 \begin{lstlisting}[language=bash]
 # PC, PowerShell de Windows
 cd D:\UNAQ\CUATRIMESTRE_7\App_FlightMode\studio\tools
 .\enviar_a_pi.ps1 -Destino usuario@<IP-de-la-Pi>    # o -SoloEmpaquetar para USB
 
-# Raspberry Pi 4, primera ejecucion (con internet)
+# Raspberry Pi 5, primera ejecucion (con internet)
 cd ~/App_FlightMode/studio && ./run.sh --host 0.0.0.0
 \end{lstlisting} El \textbf{token} protege el acceso, porque la página ofrece terminales en la máquina; se guarda en \texttt{\textasciitilde/.flightmode\_studio\_token}.
 
@@ -2349,7 +2349,7 @@ Sólo acceso SSH & Túnel SSH & \texttt{http://localhost:8800} en la laptop; la 
 
 \textbf{Tailscale} (redes distintas). Se instala en la Pi y se inicia sesión con la misma cuenta en la laptop y el teléfono:
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4, terminal (una sola vez)
+# Raspberry Pi 5, terminal (una sola vez)
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up             # iniciar sesion con el enlace que muestra
 tailscale ip -4               # IP 100.x.x.x de la Pi
@@ -2357,7 +2357,7 @@ tailscale ip -4               # IP 100.x.x.x de la Pi
 
 \textbf{Hotspot de la Pi} (campo sin internet). NetworkManager crea la red; la Pi queda en \texttt{10.42.0.1}:
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4, terminal (una sola vez)
+# Raspberry Pi 5, terminal (una sola vez)
 sudo nmcli device wifi hotspot ifname wlan0 ssid FlightMode password "TU_CONTRASEÑA"
 sudo nmcli connection modify Hotspot connection.autoconnect yes
 sudo nmcli connection down Hotspot    # volver al Wi-Fi habitual (up para reactivar)
@@ -2366,14 +2366,14 @@ Mientras da hotspot, el Wi-Fi de la Pi no puede conectarse a otra red.
 
 \textbf{Cable Ethernet directo} (banco). La Pi comparte la conexión y asigna la IP de la laptop:
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4, terminal (una sola vez)
+# Raspberry Pi 5, terminal (una sola vez)
 sudo nmcli connection add type ethernet ifname eth0 con-name directo ipv4.method shared
 sudo nmcli connection up directo
 \end{lstlisting}
 
 \textbf{Túnel SSH} (opción más restrictiva). La app se arranca sin \texttt{--host 0.0.0.0}, de modo que escucha sólo en \texttt{localhost}, y la laptop crea el túnel:
 \begin{lstlisting}[language=bash]
-# Raspberry Pi 4
+# Raspberry Pi 5
 ./run.sh
 # Laptop (PowerShell o terminal); mantener abierta
 ssh -L 8800:localhost:8800 usuario@<IP-de-la-Pi>
@@ -2594,6 +2594,34 @@ Los días 22 y 23 de octubre de 2026 se hicieron más lanzamientos del Bixler co
     \item recalibrar el Pitot en QGroundControl con el tubo tapado (debe marcar $\approx0$~m/s en reposo);
     \item entrar a STAB solo con velocidad ($\geq12$~m/s) y altura; opcionalmente subir \texttt{FW\_AIRSPD\_STALL} a 9--10~m/s.
 \end{itemize}
+
+\subsection{Ensayos del 6 y 13 de noviembre: pérdida de ala y elevador invertido}
+\label{sec:pruebas_hw3}
+Ambos días se volaron sin StepTest. Los ULog se descargaron de la Pixhawk 6X por USB con \texttt{python -m server.px4logs get COM3}; el análisis y la revisión automática están en \texttt{ensayos/hardware\_2026-11-06/} y \texttt{ensayos/hardware\_2026-11-13/}.
+
+\textbf{6 de noviembre (logs 234 a 242).} Hubo un solo vuelo real, el log 242: 3~min 57~s en STAB (despegue a las 14:00:40 hora local, aterrizaje a las 14:04:37), con lanzamiento a motor completo (CAS de 15~m/s a los 3~s), altura máxima de $\approx69$~m, viento de 2.5~m/s del este y CAS con mediana de 11.4~m/s y mínima de 6.8~m/s. Los logs 234 y 240 no fueron lanzamientos, sino el avión manipulado armado en tierra, que el detector de aterrizaje tomó como despegue. En el giro final, a baja altura, con el motor en 0.32 y con viento de cola, la IAS cayó de 9 a 4.5~m/s y a los 269~s cayó el ala derecha (alabeo de 68 a $76^\circ$, \texttt{fd\_roll}, alerón al tope izquierdo); el piloto lo recuperó en $\approx1.5$~s y el aterrizaje terminó en un trompo en el suelo. Es el mismo patrón de los choques del 23 de octubre: giro lento con poco motor y pérdida del ala derecha. Además, en vuelo nivelado el controlador de STAB sostuvo una mediana de $-0.27$ de alerón (\texttt{TRIM\_ROLL}~$=0$): el avión necesita $\approx27$~\% de alerón izquierdo para volar recto, lo que indica un momento de alabeo a la derecha constante que debe corregirse mecánicamente. El Pitot seguía sin recalibrar (\texttt{SENS\_DPRES\_OFF}~$=32.06$~Pa; en reposo marca $-3$ a $-4.4$~m/s) y el log 236 registró \texttt{Strong magnetic interference}.
+
+\begin{figure}[H]\centering
+\includegraphics[height=0.55\textheight,keepaspectratio]{figuras/hw_log242_final.png}
+\caption{Log 242: giro final y pérdida del ala derecha (264--270~s).}
+\label{fig:hw_log242}
+\end{figure}
+
+\textbf{13 de noviembre: pérdida del Bixler 3 (logs 243 a 256).} Entre los logs 245 y 246 se cambió \texttt{PWM\_MAIN\_REV} de 7 a 0 (se quitó la inversión de las salidas 1 a 3) y \texttt{SENS\_DPRES\_OFF} de 32.06 a 29.91. En el lanzamiento final (log 256, 21:02 UTC, 3~s en el aire) el motor estuvo al 100~\% y el RC sin pérdidas, pero STAB mandó el elevador a tope en el sentido de bajar la nariz desde el primer cuarto de segundo y el cabeceo siguió subiendo ($+55^\circ$ a los 0.25~s y $+83^\circ$ a 1~s). El avión entró en pérdida, PX4 activó el \textit{failsafe} a Hold, que usa el mismo lazo, rodó a $178^\circ$ y cayó. Es la firma de un \textbf{elevador invertido} (realimentación positiva del lazo de cabeceo), no de una falla de motor ni de enlace. La causa probable es el cambio de \texttt{PWM\_MAIN\_REV} o de la mecánica, no detectado porque la prueba de sentidos en STAB no se hizo o no se interpretó. Hallazgo adicional: la CAS marcó de $-12$ a $-17$~m/s al lanzar, lo que sugiere mangueras del Pitot cruzadas. Antes de cada lanzamiento deben verificarse, y repetirse tras cualquier cambio de \texttt{PWM\_MAIN\_REV} o \texttt{CA\_SV\_*}: en MANUAL, stick atrás con el elevador arriba, alerón derecho arriba con el stick a la derecha y timón a la derecha con el pedal derecho; en STAB, bajar la nariz con la mano debe subir el elevador y alabear a la derecha debe bajar el alerón derecho; y el Pitot debe marcar $\approx0$ en reposo y valor positivo al soplar.
+
+\subsection{Envolvente de vuelo, Raspberry Pi 5 y herramientas de revisión}
+\label{sec:mejoras_hw2}
+\textbf{Aborto por envolvente.} Los \textit{watchdogs} del nodo detectan telemetría perdida, pero no un avión que vuela lento. Desde el 12 de noviembre, StepTest se aborta y entrega el control a HOLD si durante $t_e$ segundos seguidos ocurre cualquiera de estas condiciones:
+\begin{equation}
+V_{cas} < V_{e,\min} \quad\lor\quad |\phi| > \phi_{e,\max} \quad\lor\quad |\theta| > \theta_{e,\max},
+\end{equation}
+con $V_{e,\min}=10$~m/s, $\phi_{e,\max}=45^\circ$, $\theta_{e,\max}=30^\circ$ y $t_e=0.5$~s (parámetros \texttt{envelope\_*}; 0 desactiva cada límite). La persistencia se mide con el reloj del nodo y no con el de PX4, para que un escalón del \textit{timesync} (sección~\ref{sec:saltots}) no la acorte. Los giros del óvalo piden $\phi=\arctan(a_{lat}/g)\approx27^\circ$ con $a_{lat}=5$~m/s$^2$, así que el límite de alabeo deja margen. Validación en SITL: con $V_{e,\min}=30$~m/s el ensayo se abortó a los 0.5~s (CAS 14.9~m/s); con $\phi_{e,\max}=5^\circ$ se abortó en el primer giro ($|\phi|=16^\circ$); con los valores nominales la secuencia completa terminó sin abortos falsos ($|\phi|_{\max}=18^\circ$, $|\theta|_{\max}=3.5^\circ$, $V_{cas,\min}=13.4$~m/s).
+
+\textbf{Índice del servo.} En el Bixler, \texttt{actuator\_servos} tiene el alerón en el índice 0, el elevador en el 1 y el timón en el 2 (\texttt{CA\_SV\_CS<i>\_TYPE} = 15, 3, 4). El YAML de la Pi tenía \texttt{elevator\_servo\_index}~$=2$, valor del \texttt{gz\_rc\_cessna} de SITL: el doublet habría movido el timón. Se corrigió a 1. FlightMode Studio ahora compara los índices del YAML con los tipos de servo del ULog más reciente y marca un error si no coinciden. Además trata como error los parámetros fuera de los límites de vuelo (p.~ej. amplitud del doublet $>0.15$, que había quedado en 0.5 tras una prueba de banco), salvo con un \emph{modo banco} explícito y visible.
+
+\textbf{Raspberry Pi 5.} Sustituye a la Pi 4 con la misma microSD (overlay \texttt{[pi5] uart0-pi5}, \texttt{/dev/ttyAMA0} en los pines 8/10). Se verificó la sesión DDS a 921\,600~baudios y el registro de StepTest. La app vigila ahora la alimentación (\texttt{vcgencmd get\_throttled} y la entrada de 5~V cada 2~s, con aviso y registro en disco), permite sincronizar la hora de la Pi con la del navegador y guarda ambas horas en los metadatos de cada ensayo.
+
+\textbf{Revisión de vuelos.} La pestaña \emph{Datos} descarga los ULog directamente de la Pixhawk por MAVLink (cable USB a la Pi, $\sim$250~kB/s) y genera en segundos un resumen de cada vuelo: modos y \textit{failsafes}, pérdida de RC, tiempo con $V_{cas}<$~\texttt{FW\_AIRSPD\_STALL}, actitud máxima, velocidad de descenso, detector de fallas y batería. Aplicado a los logs 226 y 229 marca la pérdida de sustentación, el alabeo de 76$^\circ$ y 180$^\circ$ y el descenso de 14.7~m/s.
 
 \section{Procedimiento de vuelo}
 El paso a hardware real debe realizarse solamente después de validar la secuencia completa en SITL y en banco.
@@ -3211,9 +3239,9 @@ Una corrida no debe utilizarse para identificación únicamente porque el nodo s
 \begin{enumerate}
 \item Preparar Windows 11, QGroundControl y WSL2 / Ubuntu 24.04.
 \item Instalar PX4 v1.17, ROS 2 Jazzy, Micro XRCE-DDS y step\_test\_mode.
-\item Instalar FlightMode Studio (sección~\ref{sec:studio}) en WSL2 y, después, en la Raspberry Pi 4.
+\item Instalar FlightMode Studio (sección~\ref{sec:studio}) en WSL2 y, después, en la Raspberry Pi 5.
 \item Ejecutar SITL con Gazebo y validar la metodología; comprobar en el diagnóstico que ninguna suscripción del nodo carece de publicador (sección~\ref{sec:versionado}).
-\item Preparar Raspberry Pi 4 con Ubuntu 24.04, ROS 2, agente y nodo; elegir la conexión con la laptop (Tailscale, hotspot, cable o túnel SSH).
+\item Preparar Raspberry Pi 5 con Ubuntu 24.04, ROS 2, agente y nodo; elegir la conexión con la laptop (Tailscale, hotspot, cable o túnel SSH).
 \item Conectar por UART a Pixhawk 6X, verificar físicamente el índice del servo del elevador, calibrar $K^\pm$ (sección~\ref{sec:espectro}) y validar banco y recuperación.
 \item Ejecutar la excitación autorizada en la aeronave de ala fija y registrar respuesta.
 \item Conservar ULog, exportar CSV, visualizar y validar datos.
@@ -3486,7 +3514,7 @@ ensayo_001/
        
     \end{enumerate}
 
-    \subsection{Habilitando la comunicación UART en la Raspberry Pi 4}
+    \subsection{Habilitando la comunicación UART en la Raspberry Pi 5}
 
  \newpage   
 \section{Ficha editable de preparación y resultados}
@@ -3545,6 +3573,7 @@ La ampliación conserva el objetivo, componentes, instalación, workspace, paque
     \item Se corrigieron abortos intermitentes por \textit{watchdog} causados por mensajes aislados con \texttt{timestamp} en otra base de tiempo (sección~\ref{sec:saltots}); el código original queda respaldado en \texttt{Ruben/\_respaldo\_20261009/}. En FlightMode Studio se añadió la limpieza automática de Gazebo y PX4 huérfanos al iniciar y detener SITL.
 \end{itemize}
     \item Revisión del 27 de octubre de 2026: la computadora acompañante pasa a documentarse como Raspberry Pi 4 (antes Raspberry Pi 5) y se agregó la sección~\ref{sec:pruebas_hw2} con las pérdidas de control sin StepTest del 23 de octubre de 2026 (logs 226 y 229).
+    \item Revisión del 27 de noviembre de 2026: se agregó la sección~\ref{sec:pruebas_hw3} con los ensayos del 6 y 13 de noviembre (pérdida de ala del log 242 y pérdida del Bixler 3 por elevador invertido, log 256). La computadora acompañante pasa a documentarse como Raspberry Pi 5, vigente desde el 12 de noviembre de 2026; los vuelos del 16 y 22--23 de octubre siguen descritos con la Pi 4 con que se hicieron.
 \end{itemize}
 
 

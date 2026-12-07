@@ -72,6 +72,7 @@ static void adc_init(void) {
   for (int i = 0; i < 2; i++) {
     ESP_ERROR_CHECK(adc_oneshot_io_to_channel(pines[i], &unidad, &canal));
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc, canal, &c));
+    gpio_set_pull_mode(pines[i], GPIO_FLOATING);   // sin pull-up/pull-down: no alterar el divisor
   }
   adc_cali_curve_fitting_config_t k = {.unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
   ESP_ERROR_CHECK(adc_cali_create_scheme_curve_fitting(&k, &cali));
@@ -91,7 +92,7 @@ static bool adc_mv(int pin, float *mv) {
   return true;
 }
 
-/* ---------------- RPM ---------------- */
+/* ---------------- RPM (TCRT5000: DO baja al pasar la marca reflejante) ---------------- */
 static void IRAM_ATTR isr_rpm(void *arg) {
   (void)arg;
   uint32_t t = (uint32_t)esp_timer_get_time();
@@ -124,6 +125,7 @@ static void bme_init(i2c_master_bus_handle_t bus) {
 void sensores_init(banco_t *b) {
   for (int c = 0; c < NCELDAS; c++) {
     gpio_set_direction(PIN_DOUT[c], GPIO_MODE_INPUT);
+    gpio_set_pull_mode(PIN_DOUT[c], GPIO_PULLUP_ONLY);   // desconectado = nunca "listo", no basura
     gpio_set_direction(PIN_SCK[c], GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_SCK[c], 0);
   }

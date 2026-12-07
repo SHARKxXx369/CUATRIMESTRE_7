@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 Banco para caracterizar motores brushless con hélice. Mide empuje, torque, RPM, voltaje, corriente, potencia eléctrica y mecánica, eficiencia y gf/W. El motor se controla desde el celular con una página web que sirve la propia ESP32 por su red WiFi.
@@ -18,6 +18,19 @@ Banco para caracterizar motores brushless con hélice. Mide empuje, torque, RPM,
 | `06_versiones_anteriores/` | v0 serial, v1 web, v2 monolítica |
 | `reporte/` | Reporte de estadías en LaTeX, generado desde estos LEEME |
 | `PROGRESO.md` | Qué está hecho y qué falta |
+
+## Sensores
+
+| Medición | Componente |
+|---|---|
+| Empuje | Celda de carga de 10 kg + HX711 |
+| Torque | 2 celdas de 5 kg + 2 HX711 (diferencial) |
+| Voltaje | Módulo divisor FZ0430 (0–25 V) + 10 kΩ |
+| Corriente | ACS758LCB-100B |
+| RPM | Módulo infrarrojo TCRT5000 |
+| Temperatura, humedad y presión | BME280 (mejora al requerimiento original) |
+
+Todo lo lee una ESP32-S3-DevKitC-1; pines y conexiones en `01_firmware_ESP32/LEEME.md`.
 
 ## Uso rápido
 

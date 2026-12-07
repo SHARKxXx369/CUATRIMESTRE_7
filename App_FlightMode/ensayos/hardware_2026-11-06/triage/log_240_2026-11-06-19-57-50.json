@@ -1,0 +1,88 @@
+{
+  "ulog": "log_240_2026-11-06-19-57-50.ulg",
+  "duracion_s": 29.4,
+  "FW_AIRSPD_STALL": 7.0,
+  "FW_AIRSPD_MIN": 10.0,
+  "vuelos": [
+    {
+      "despegue_s": 21.7,
+      "aterrizaje_s": 26.4,
+      "duracion_s": 4.6
+    }
+  ],
+  "modos": [
+    {
+      "t_s": 0.0,
+      "modo": "STAB",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 23.0,
+      "modo": "MANUAL",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 28.4,
+      "modo": "MANUAL",
+      "armado": false,
+      "failsafe": false
+    }
+  ],
+  "rc": {
+    "perdido": false,
+    "tramas_perdidas": 0,
+    "tramas_totales": 56964
+  },
+  "cas_aire": {
+    "min": -3.0,
+    "t_min_s": 22.3,
+    "mediana": -1.9,
+    "s_bajo_pérdida": 4.6
+  },
+  "actitud_aire": {
+    "roll_max_deg": 51.0,
+    "t_roll_s": 24.3,
+    "pitch_max_deg": 76.0,
+    "t_pitch_s": 24.2
+  },
+  "descenso_max_m_s": 0.6,
+  "altura_aire_m": [
+    -18.0,
+    -17.0
+  ],
+  "bateria": {
+    "v_max": 16.06,
+    "v_min": 16.04,
+    "i_max_a": 1.0
+  },
+  "mensajes": [
+    {
+      "t_s": 0.0,
+      "nivel": 6,
+      "texto": "[commander] Armed by RC switch"
+    },
+    {
+      "t_s": 21.7,
+      "nivel": 6,
+      "texto": "[commander] Takeoff detected"
+    },
+    {
+      "t_s": 26.4,
+      "nivel": 6,
+      "texto": "[commander] Landing detected"
+    },
+    {
+      "t_s": 28.4,
+      "nivel": 6,
+      "texto": "[commander] Disarmed by landing"
+    }
+  ],
+  "alertas": [
+    "CAS por debajo de FW_AIRSPD_STALL = 7 m/s durante 4.6 s (desde t = 21.8 s; mínimo -3.0 m/s): vuelo en pérdida",
+    "|Cabeceo| de 76° en t = 24.2 s"
+  ],
+  "veredicto": "revisar: 2 alerta(s)",
+  "figura": "log_240_2026-11-06-19-57-50.png"
+}

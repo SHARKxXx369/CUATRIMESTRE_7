@@ -40,9 +40,9 @@
 \vspace{1cm}
 {\large Reporte de estadías\par}
 \vspace{2cm}
-{\huge\bfseries\color{azulunaq} Banco de pruebas para motores brushless\\con ESP32\par}
+{\huge\bfseries\color{azulunaq} Banco de pruebas para motores brushless\\con ESP32-S3\par}
 \vspace{1cm}
-\includegraphics[width=0.6\linewidth]{../03_diseno_3D/imagenes/ensamble_iso.png}\par
+\includegraphics[width=0.6\linewidth]{../03_diseno_3D/imagenes/ensamble_final_iso.png}\par
 \vfill
 \begin{tabular}{rl}
 Integrantes: & César Alejandro Duarte Sánchez \\
@@ -50,8 +50,8 @@ Integrantes: & César Alejandro Duarte Sánchez \\
  & Ruben Torres \\
 Carrera: & \carrera \\
 Empresa: & \empresa \\
-Asesor empresarial: & \asesorEmp \\
-Asesor académico: & \asesorAcad \\
+Responsable en la empresa (superior directo): & \asesorEmp \\
+Asesora académica de estadías: & \asesorAcad \\
 \end{tabular}
 \vspace{1cm}
 
@@ -77,6 +77,16 @@ Diseñar, construir y validar un banco de pruebas para motores brushless que mid
 \item Como mejora al requerimiento original, medir temperatura, humedad y presión para normalizar el empuje a aire estándar.
 \end{itemize}
 
+\subsection*{Instrumentación}
+\begin{itemize}
+\item Empuje: celda de carga de 10~kg con amplificador HX711.
+\item Torque: dos celdas de 5~kg con HX711, en configuración diferencial.
+\item Voltaje: módulo divisor FZ0430 (0--25~V) con una resistencia adicional de 10~k$\Omega$.
+\item Corriente: sensor de efecto Hall ACS758LCB-100B.
+\item Velocidad: módulo infrarrojo reflectivo TCRT5000.
+\item Ambiente: BME280 (temperatura, humedad y presión).
+\end{itemize}
+
 % ---------- Contenido generado desde los LEEME ----------
 \input{secciones/00_proyecto}
 \input{secciones/01_mecanica}
@@ -85,6 +95,11 @@ Diseñar, construir y validar un banco de pruebas para motores brushless que mid
 \includegraphics[width=0.48\linewidth]{../03_diseno_3D/imagenes/ensamble_lateral.png}\hfill
 \includegraphics[width=0.48\linewidth]{../03_diseno_3D/imagenes/ensamble_superior.png}
 \caption{Ensamble v3: vista lateral y superior.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth]{../03_diseno_3D/imagenes/ensamble_final_iso.png}
+\caption{Ensamble final para impresión (\texttt{Ensamble Banco.SLDASM}).}
 \end{figure}
 
 \input{secciones/02_firmware}
@@ -106,6 +121,10 @@ Diseñar, construir y validar un banco de pruebas para motores brushless que mid
 \addcontentsline{toc}{section}{Conclusiones}
 [Completar después de las pruebas con hardware: comparar las curvas medidas con las del fabricante, la repetibilidad entre corridas y las lecciones aprendidas.]
 
-Hasta este punto, separar la lógica del hardware permitió validar 167 condiciones del firmware sin la placa. También permitió encontrar un error de 43~\% en el cálculo del torque (el brazo de palanca no coincidía con el CAD) y cambiar de Arduino a ESP-IDF sin reescribir ni volver a validar la lógica de seguridad.
+Hasta este punto, separar la lógica del hardware permitió validar 209 condiciones del firmware sin la placa. También permitió encontrar un error de 43~\% en el cálculo del torque (el brazo de palanca no coincidía con el CAD) y cambiar de Arduino a ESP-IDF sin reescribir ni volver a validar la lógica de seguridad.
+
+
+ewpage
+\input{secciones/09_anexo_carpetas}
 
 \end{document}

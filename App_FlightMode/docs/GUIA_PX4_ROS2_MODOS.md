@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 Esta guía explica qué son PX4 y ROS 2, cómo se comunican y cómo **crear, compilar y registrar
@@ -23,7 +23,7 @@ ecuaciones y referencias, está en [`manual/main.tex`](../manual/main.tex) (secc
                                             │ uORB (bus interno)
                                             │ uxrce_dds_client
                                             ▼
-                               MicroXRCEAgent (Pi 4 / WSL2)
+                               MicroXRCEAgent (Pi 5 / WSL2)
                                             │ DDS
                                             ▼
                                  Nodo ROS 2 con tu modo
@@ -195,6 +195,13 @@ Al arrancar, el nodo imprime `PX4 topics resueltos:` con los nombres finales; ah
    vuelo (en SITL ocurrió al volar dos veces sin reiniciar PX4) dejó el rumbo no confiable
    1.0 s con un reinicio de rumbo; StepTest abortó por *Heading perdido*. Ese aborto es
    correcto: una excitación con un salto de rumbo del EKF no sirve para identificar.
+11. **Vigila la envolvente, no sólo la telemetría.** Los *watchdogs* detectan datos perdidos, pero
+   no un avión que vuela lento. En los vuelos del 23 oct (sin StepTest) el Bixler entró en pérdida
+   con CAS de 5–8 m/s. Un modo que toma el control debe soltarlo si la CAS cae bajo un mínimo o la
+   actitud se sale de rango de forma **sostenida** (persistencia ~0.5 s para no reaccionar a una
+   ráfaga). Mide la persistencia con el reloj del nodo, no con el de PX4: un escalón del timesync
+   la acortaría. `step_test_mode` lo hace con `envelope_*` y entrega a HOLD. Y verifica el índice
+   de cada servo contra `CA_SV_CS<i>_TYPE` de PX4: el 2 del `gz_rc_cessna` es el timón del Bixler.
 
 ### 2.7 ⚠️ Qué tópicos publica PX4: `dds_topics.yaml`
 

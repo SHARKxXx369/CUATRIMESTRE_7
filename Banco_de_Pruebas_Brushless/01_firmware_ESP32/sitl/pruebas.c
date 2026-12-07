@@ -106,7 +106,7 @@ static void t_arranque(void) {
   CHECK(jnum(r, "rpm") == 0, "rpm != 0");
   CHECK(CERCA(jnum(r, "c1"), 0, 0.01), "tara inicial c1=%g", jnum(r, "c1"));
   r = ok_cmd(s, "/estado", "");
-  CHECK(CERCA(jnum(r, "brazo"), 3.5, 1e-6), "brazo por defecto debe ser 3.5 cm (CAD), es %g", jnum(r, "brazo"));
+  CHECK(CERCA(jnum(r, "brazo"), 2.27, 1e-4), "brazo por defecto debe ser 2.27 cm (ensamble final), es %g", jnum(r, "brazo"));
   sitl_destruir(s);
 }
 
@@ -166,15 +166,19 @@ static void t_medicion(void) {
   float rpm, emp, tq, v, i;
   planta_estacionario(sitl_planta(s), 40, &rpm, &emp, &tq, &v, &i);
   banco_t *b = sitl_banco(s);
+  /* V, I y eficiencia tienen ruido de ADC: se promedia 1 s, como en el barrido */
+  double sv = 0, si = 0, se = 0;
+  for (int k = 0; k < 40; k++) { correr(s, 25, k % 8 == 0); sv += b->v_bus; si += b->corriente; se += b->efic; }
+  float v_m = (float)(sv / 40), i_m = (float)(si / 40), e_m = (float)(se / 40);
   printf("   real: %.0f rpm %.2f N %.4f N*m %.2f V %.2f A | medido: %.0f rpm %.2f N %.4f N*m %.2f V %.2f A ef %.1f%%\n",
-         rpm, emp, tq, v, i, b->rpm, b->empuje_n, b->torque_nm, b->v_bus, b->corriente, b->efic);
+         rpm, emp, tq, v, i, b->rpm, b->empuje_n, b->torque_nm, v_m, i_m, e_m);
   CHECK(fabsf(b->rpm / rpm - 1) < 0.01f, "rpm");
   CHECK(fabsf(b->empuje_n / emp - 1) < 0.03f, "empuje");
   CHECK(fabsf(b->torque_nm / tq - 1) < 0.05f, "torque (revisa brazo)");
-  CHECK(fabsf(b->v_bus / v - 1) < 0.01f, "voltaje");
-  CHECK(fabsf(b->corriente / i - 1) < 0.01f, "corriente");
+  CHECK(fabsf(v_m / v - 1) < 0.01f, "voltaje");
+  CHECK(fabsf(i_m / i - 1) < 0.02f, "corriente");
   float ef = tq * rpm * 2 * 3.14159265f / 60 / (v * i) * 100;
-  CHECK(CERCA(b->efic, ef, 3), "eficiencia %.1f vs %.1f", b->efic, ef);
+  CHECK(CERCA(e_m, ef, 3), "eficiencia %.1f vs %.1f", e_m, ef);
   sitl_destruir(s);
 }
 
@@ -391,7 +395,91 @@ static void t_acs758(void) {
   s = nuevo("ACS758 fuera de cero: se reporta mal conectado");
   sitl_planta(s)->adc_cero_error_mv = -1000;
   correr(s, 500, true);
-  CHECK(!jtrue(ok_cmd(s, "/monitor", ""), "adc"), "cero invalido aceptado");
+  const char *rr = ok_cmd(s, "/monitor", "");
+  CHECK(!jtrue(rr, "adc") && !jtrue(rr, "i_ok"), "cero invalido aceptado");
+  CHECK(jtrue(rr, "v_ok") && jnum(rr, "v") > 10, "el voltaje debe seguir visible con la corriente mal: %s", rr);
+  sitl_destruir(s);
+
+  printf("-- ACS758 sin cero valido desde el arranque: no inventa corriente al armar\n");
+  s = sitl_crear();
+  sitl_planta(s)->adc_cero_error_mv = 750;      /* salida en ~2.4 V en reposo */
+  correr(s, 1000, true);
+  ok_cmd(s, "/cmd", "op=arm");
+  ok_cmd(s, "/cmd", "op=thr&val=20");
+  correr(s, 1500, true);
+  CHECK(sitl_banco(s)->corriente < 1.0f, "corriente inventada sin cero: %g A", sitl_banco(s)->corriente);
+  CHECK(!sitl_banco(s)->armado, "el motor siguio armado sin lectura valida de corriente");
+  const char *m = ok_cmd(s, "/monitor", "");
+  CHECK(jnum(m, "mv_i") > 2300 && jnum(m, "cero_i") == 0, "diagnostico ADC: %s", m);
+  sitl_destruir(s);
+}
+
+static void t_sin_corriente(void) {
+  sitl_t *s = nuevo("Opcion sin sensor de corriente: el motor gira, sin limite de corriente");
+  sitl_planta(s)->adc_cero_error_mv = -1500;   /* ACS758 muerto: salida ~0 V */
+  correr(s, 600, true);
+  ok_cmd(s, "/cmd", "op=arm");
+  ok_cmd(s, "/cmd", "op=thr&val=20");
+  correr(s, 2000, true);
+  CHECK(!sitl_banco(s)->armado, "sin la opcion, un ACS758 muerto debe detener el motor");
+  const char *r = ok_cmd(s, "/config", "sin_i=1");
+  CHECK(strstr(r, "\"ok\":true") && sitl_planta(s)->cfg_nvs.sin_i == 1, "no guardo sin_i");
+  ok_cmd(s, "/cmd", "op=arm");
+  ok_cmd(s, "/cmd", "op=thr&val=20");
+  correr(s, 3000, true);
+  r = ok_cmd(s, "/monitor", "");
+  CHECK(sitl_banco(s)->armado && sitl_banco(s)->rpm > 1000, "con sin_i el motor debe girar");
+  CHECK(jtrue(r, "adc") && jtrue(r, "sin_i") && !jtrue(r, "i_ok") && sitl_banco(s)->corriente == 0, "estado sin_i: %s", r);
+  sitl_planta(s)->volt_desconectado = true;   /* el voltaje sigue protegido */
+  correr(s, 600, true);
+  CHECK(!sitl_banco(s)->armado, "sin voltaje debe parar aunque sin_i este activo");
+  sitl_destruir(s);
+}
+
+static void t_esc_cal(void) {
+  sitl_t *s = nuevo("Calibracion del ESC: maximo, minimo, protecciones");
+  ok_cmd(s, "/cmd", "op=arm");
+  const char *r = ok_cmd(s, "/cmd", "op=esc_cal&paso=max");
+  CHECK(strstr(r, "\"ok\":false"), "permitio calibrar armado");
+  ok_cmd(s, "/cmd", "op=disarm");
+  r = ok_cmd(s, "/cmd", "op=esc_cal&paso=min");
+  CHECK(strstr(r, "\"ok\":false"), "permitio minimo sin maximo");
+  ok_cmd(s, "/cmd", "op=esc_cal&paso=max");
+  correr(s, 400, true);
+  CHECK(sitl_planta(s)->esc_us == ESC_MAX_US, "no mando el maximo: %g", sitl_planta(s)->esc_us);
+  r = ok_cmd(s, "/cmd", "op=arm");
+  CHECK(strstr(r, "\"ok\":false"), "permitio armar durante la calibracion");
+  ok_cmd(s, "/cmd", "op=esc_cal&paso=min");
+  correr(s, 400, true);
+  CHECK(sitl_planta(s)->esc_us == ESC_MIN_US, "no mando el minimo");
+  ok_cmd(s, "/cmd", "op=esc_cal&paso=fin");
+  CHECK(sitl_banco(s)->esc_cal == 0, "no termino");
+  ok_cmd(s, "/cmd", "op=esc_cal&paso=max");
+  correr(s, 400, true);
+  sitl_paso(s, TIMEOUT_WEB_MS + 200);
+  CHECK(sitl_banco(s)->esc_cal == 0 && sitl_planta(s)->esc_us == ESC_MIN_US, "sin pagina debe volver al minimo");
+  sitl_destruir(s);
+}
+
+static void t_ruido_corriente(void) {
+  sitl_t *s = nuevo("Ruido del ACS758 (+-40 mV) con el motor detenido no parece corriente");
+  ok_cmd(s, "/cmd", "op=arm");
+  double suma = 0;
+  for (int k = 0; k < 200; k++) { correr(s, 25, k % 8 == 0); suma += sitl_banco(s)->corriente; }
+  CHECK(suma / 200 < 0.35, "el ruido se lee como %.2f A de promedio", suma / 200);
+  sitl_destruir(s);
+}
+
+static void t_divisor(void) {
+  sitl_t *s = nuevo("Divisor de voltaje desconectado: se reporta y para el motor");
+  ok_cmd(s, "/cmd", "op=arm");
+  ok_cmd(s, "/cmd", "op=thr&val=20");
+  correr(s, 3000, true);
+  CHECK(sitl_banco(s)->armado, "paro con el divisor conectado");
+  sitl_planta(s)->volt_desconectado = true;
+  correr(s, 600, true);
+  CHECK(!sitl_banco(s)->armado, "siguio girando sin lectura de voltaje");
+  CHECK(!jtrue(ok_cmd(s, "/monitor", ""), "adc"), "voltaje invalido reportado como OK");
   sitl_destruir(s);
 }
 
@@ -459,6 +547,10 @@ int main(void) {
   t_config();
   t_adc_caido();
   t_acs758();
+  t_sin_corriente();
+  t_esc_cal();
+  t_ruido_corriente();
+  t_divisor();
   t_bme280();
   t_ambiente();
   printf("\n%d verificaciones, %d fallas -> %s\n", total, fallas, fallas ? "FALLO" : "TODO OK");

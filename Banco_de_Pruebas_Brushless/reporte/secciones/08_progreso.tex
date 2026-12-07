@@ -2,7 +2,7 @@
 \section{Progreso del proyecto}
 
 
-Última actualización: 2026-10-26
+Última actualización: 27 de noviembre de 2026. El plan refleja el último avance registrado (ensamble final y documentación del firmware, 9 de noviembre de 2026): sigue \textbf{sin pruebas con hardware real} (filas 9 y 10). Pendientes que dará el usuario: brazo de torque y cableado definitivo (el sensor de RPM está confirmado: TCRT5000).
 
 \subsection{Plan}
 
@@ -10,14 +10,19 @@
 \rowcolor{gray!15}\# & Tarea & Estado \\ \hline
 1 & Separar el \texttt{.ino} v2 (1698 líneas, un solo archivo) en módulos \texttt{.c/\allowbreak{}.h} & Hecho Hecho \\ \hline
 2 & Corregir errores encontrados en la revisión & Hecho Hecho \\ \hline
-3 & SITL: planta simulada + pruebas automáticas + servidor interactivo & Hecho Hecho (167/167) \\ \hline
+3 & SITL: planta simulada + pruebas automáticas + servidor interactivo & Hecho Hecho (209/209) \\ \hline
 4 & Migrar a ESP-IDF reutilizando el mismo núcleo & Hecho Hecho (compila en v6.1 sin warnings) \\ \hline
-5 & Volver a validar con SITL y compilar con \texttt{idf.py build} & Hecho Hecho (167/167) \\ \hline
+5 & Volver a validar con SITL y compilar con \texttt{idf.py build} & Hecho Hecho (209/209) \\ \hline
 6 & \texttt{LEEME.md} por carpeta & Hecho Hecho \\ \hline
 7 & \texttt{reporte/\allowbreak{}reporte\_estadias.tex} que junte los LEEME & Hecho Hecho (\texttt{python reporte/\allowbreak{}generar\_reporte.py --pdf}) \\ \hline
-7b & Simulación Wokwi del firmware ESP-IDF (\texttt{esp-idf/\allowbreak{}diagram.json}, \texttt{compilar\_wokwi.ps1}) & Hecho Compila. Pendiente Falta correrla en VS Code (necesita tu licencia de Wokwi) \\ \hline
-7c & Mejora: BME280 (temperatura, humedad, presión, densidad y empuje normalizado) & Hecho Hecho (SITL 155/155; compila en Arduino e IDF) \\ \hline
+7b & Simulación Wokwi del firmware ESP-IDF & No aplica Descartada: la validación se hace con SITL \\ \hline
+7c & Mejora: BME280 (temperatura, humedad, presión, densidad y empuje normalizado) & Hecho Hecho (SITL 155/155 en ese momento; hoy 209/209; compila en Arduino e IDF) \\ \hline
 7d & Cambio de hardware: ESP32-S3, ACS758LCB-100B y FZ0430 en lugar de INA226 & Hecho Hecho en firmware; compilado para esp32s3 \\ \hline
+7f & Sensores definitivos: 3 HX711 (10 kg + 2 $\times$ 5 kg), divisor FZ0430, ACS758-100B, TCRT5000, BME280 & Hecho Firmware y documentación actualizados; detección de divisor desconectado \\ \hline
+7j & Revisión del PWM (medición en el propio pin) y calibración guiada del rango del ESC & Hecho Hecho; PWM verificado en la placa: 1000 $\mu$s cada 20 ms \\ \hline
+7i & ACS758 alimentado a 3.3 V sin divisor (salida OU1): 13.2 mV/A, cero 1.65 V & Hecho Firmware y documentación actualizados \\ \hline
+7h & \texttt{LEEME.md} en todas las carpetas (26) y anexo del reporte con los de subcarpetas & Hecho Hecho \\ \hline
+7g & Ensamble final para imprimir (\texttt{03\_diseno\_3D/\allowbreak{}ensamble\_final/\allowbreak{}}) & Hecho Revisado: 0 interferencias; brazo 22.7 mm aplicado al firmware. Pendiente Revisar holgura de la hélice y medir las celdas \\ \hline
 7e & Prototipo conceptual v4 en SolidWorks & Hecho Geometría inicial; falta detalle y simulación \\ \hline
 8 & Completar portada y conclusiones del reporte & Pendiente Te toca: datos personales y resultados reales \\ \hline
 9 & Prueba con hardware real (Arduino o IDF) & Pendiente Requiere la placa y los sensores \\ \hline
@@ -29,7 +34,7 @@
 \begin{enumerate}
 \item Después de cambiar cualquier \texttt{.md}: \texttt{python reporte/\allowbreak{}generar\_reporte.py --pdf}.
 \item Después de cambiar \texttt{comun/\allowbreak{}} o \texttt{pagina.html}: \texttt{python 05\_codigo\_fuente\_y\_pruebas/\allowbreak{}build.py} y luego \texttt{python 01\_firmware\_ESP32/\allowbreak{}sitl/\allowbreak{}correr\_sitl.py}.
-\item Primera prueba en la placa: carga ESP-IDF (\texttt{idf.py -p COMx flash monitor}), revisa en el monitor que el BME280 diga "OK" y que el chip V/I de la página esté en verde, entra a la página, tara y calibra \textbf{sin hélice}.
+\item Primera prueba en la placa: carga ESP-IDF (\texttt{idf.py -p COMx flash monitor}), revisa en el monitor que el BME280 diga "OK", que el chip V/I de la página esté en verde y que el LED del TCRT5000 cambie al pasar la marca, entra a la página, tara y calibra \textbf{sin hélice}.
 \end{enumerate}
 
 \subsection{Arquitectura nueva}
@@ -49,7 +54,7 @@ Por eso Arduino, ESP-IDF y SITL corren \emph{exactamente} el mismo código de se
 
 \begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
 \rowcolor{gray!15}Cambio & Por qué \\ \hline
-Brazo de torque por defecto 5.0 $\rightarrow$ \textbf{3.5 cm} & El CAD v3 pone las celdas a 35 mm; con 5 cm el torque salía 43 \% alto. Si la NVS tiene el 5.0 viejo, se corrige al cargar. \\ \hline
+Brazo de torque por defecto 5.0 $\rightarrow$ \textbf{3.5 cm} (CAD v3) $\rightarrow$ \textbf{2.27 cm} (ensamble final) & El CAD v3 ponía las celdas a 35 mm y con 5 cm el torque salía 43 \% alto; el ensamble final las pone a 22.7 mm. Si la NVS tiene el 5.0 viejo, se corrige al cargar. \\ \hline
 RPM por \textbf{periodo} entre pulsos en lugar de contar pulsos en 250 ms & Con 1 imán, contar daba saltos de 240 RPM. Ahora el error es < 1 \%. \\ \hline
 Indicadores de celda \texttt{r1..r3} = "dato fresco en los últimos 500 ms" & Antes era \texttt{is\_ready()} del instante, casi siempre falso con HX711 a 10 SPS. \\ \hline
 Escapado JSON de mensajes & Un \texttt{"} en un aviso rompía la página. \\ \hline
@@ -64,12 +69,12 @@ Validación de \texttt{thr} no numérico & Antes \texttt{"abc"} se convertía en
 \subsection{Validación hecha}
 
 \begin{itemize}
-\item \texttt{python 01\_firmware\_ESP32/\allowbreak{}sitl/\allowbreak{}correr\_sitl.py} $\rightarrow$ \textbf{21 escenarios, 167 verificaciones, 0 fallas}.
+\item \texttt{python 01\_firmware\_ESP32/\allowbreak{}sitl/\allowbreak{}correr\_sitl.py} $\rightarrow$ \textbf{22 escenarios, 209 verificaciones, 0 fallas}.
 \item Prueba de mutación: con el bug viejo del brazo y el failsafe desactivado el SITL \textbf{sí falla} (5 fallas), o sea que las pruebas detectan errores reales.
 \item Sketch Arduino para ESP32-S3 compilado con \texttt{arduino-cli} (core esp32 3.3.11): 1 048 535 bytes (79 \%). Se compiló con una HX711 \emph{de prueba}; instala la real (bogde) en el IDE.
 \item Página real + núcleo real + planta simulada: \texttt{servidor\_sitl.py} responde la API completa.
 \item ESP-IDF v6.1, target esp32s3: \texttt{idf.py build} correcto, binario de 967 584 B (62 \% de la partición de 1.5 MB), sin warnings. Usa SPIFFS (2.4 MB) para los CSV y las mismas claves de NVS que Arduino.
-\item Después de la migración se volvió a correr el SITL: 167/167. ESP-IDF compila \texttt{comun/\allowbreak{}banco\_core.c} directamente, no una copia.
+\item Después de la migración se volvió a correr el SITL: 209/209. ESP-IDF compila \texttt{comun/\allowbreak{}banco\_core.c} directamente, no una copia.
 \end{itemize}
 
 \subsection{Lo que el SITL NO valida}

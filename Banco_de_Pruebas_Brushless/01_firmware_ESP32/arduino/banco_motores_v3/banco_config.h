@@ -17,21 +17,23 @@
 #define PIN_SDA 8
 #define PIN_SCL 9
 #define PIN_ESC 17                         /* PWM 50 Hz al ESC */
-#define PIN_RPM 18                         /* sensor Hall / óptico */
+#define PIN_RPM 18                         /* TCRT5000 (IR reflectivo), salida DO a 3.3 V */
 
-/* ---------- Voltaje y corriente por ADC (FZ0430 + ACS758LCB-100B) ---------- */
-#define PIN_ADC_VOLT 1                     /* ADC1: el ADC2 falla con WiFi */
-#define PIN_ADC_CORR 2
+/* ---------- Voltaje y corriente por ADC (módulo divisor FZ0430 + ACS758LCB-100B) ---------- */
+#define PIN_ADC_VOLT 10                    /* ADC1: el ADC2 falla con WiFi */
+#define PIN_ADC_CORR 3                     /* GPIO 1 dio lecturas falsas (empujaba voltaje) */
 #define VBAT_RELACION 0.125f               /* FZ0430 + 10 k de S a GND */
-#define ACS_MV_POR_A 10.0f                 /* 100B: 20 mV/A a 5 V, divisor 10k/10k */
-#define ACS_CERO_MV 1250.0f                /* 2.5 V / 2 */
+#define VBAT_MV_MIN 100.0f                 /* < 0.8 V de batería: divisor desconectado o sin batería */
+#define VBAT_MV_MAX 3100.0f                /* ADC saturado: la lectura ya no es válida */
+#define ACS_MV_POR_A 13.2f                 /* 100B a 3.3 V, sin divisor: 20 mV/A x 3.3/5 (ratiométrico) */
+#define ACS_CERO_MV 1650.0f                /* VCC/2 = 3.3 V / 2 */
 #define ACS_CERO_TOL_MV 250.0f             /* cero fuera de esto = sensor mal conectado */
 #define ACS_MV_MIN 150.0f
-#define ACS_MV_MAX 2400.0f
-#define ACS_FILTRO 0.2f                    /* suavizado por lectura */
+#define ACS_MV_MAX 3050.0f                 /* +100 A = 2.97 V; arriba el ADC satura */
+#define ACS_FILTRO 0.1f                    /* suavizado por lectura (tau ~0.25 s) */
 #define ACS_CERO_FILTRO 0.02f
 #define ADC_PERIODO_MS 25
-#define ADC_MUESTRAS 16
+#define ADC_MUESTRAS 32
 
 /* ---------- BME280 (mismo bus I2C) ---------- */
 #define BME_ADDR_0 0x76
@@ -43,6 +45,7 @@
 /* ---------- ESC y seguridad ---------- */
 #define ESC_MIN_US 1000
 #define ESC_MAX_US 2000
+#define ESC_CAL_TIMEOUT_MS 120000UL         /* la calibración del ESC se cancela sola a los 2 min */
 #define THROTTLE_MAX_PCT 50.0f             /* súbelo con cuidado */
 #define RAMPA_PCT_POR_TICK 2.0f            /* cada 100 ms => 20 %/s */
 #define RAMPA_TICK_MS 100
@@ -74,7 +77,7 @@
 #define BARRIDO_DWELL_MAX_S 60.0f
 
 /* ---------- Valores por defecto de la configuración ---------- */
-#define BRAZO_CM_DEFECTO 3.5f              /* = r_torque 35 mm del CAD v3 */
+#define BRAZO_CM_DEFECTO 2.27f             /* eje del motor a cada celda de torque en "Ensamble Banco" (22.7 mm) */
 #define PPR_DEFECTO 1
 #define IMAX_DEFECTO 30.0f
 #define VMIN_DEFECTO 0.0f

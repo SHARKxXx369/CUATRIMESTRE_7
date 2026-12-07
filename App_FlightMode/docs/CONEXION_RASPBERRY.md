@@ -3,10 +3,10 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
-Guía de campo para usar **FlightMode Studio** en la Raspberry Pi 4 del Bixler desde una laptop
+Guía de campo para usar **FlightMode Studio** en la Raspberry Pi 5 del Bixler desde una laptop
 o un teléfono. La Pi no necesita monitor, teclado ni ratón.
 
 ## Qué pasa al encender la Pi
@@ -114,10 +114,17 @@ sudo bash ~/App_FlightMode/studio/tools/crear_hotspot_pi.sh FlightMode MiClave20
 
 Mientras la Pi es punto de acceso no tiene internet por Wi-Fi. Para volar no lo necesita.
 
-**La hora sin internet.** La Pi 4 no tiene reloj con batería. Sin internet no puede ajustar la
-hora y arranca con la última hora que guardó, así que las fechas de las carpetas `ensayo_NNN` pueden
-quedar desfasadas. Los ULog de la Pixhawk no se ven afectados: usan su propio reloj y el GPS.
-Anota la fecha real en las notas del ensayo.
+**La hora sin internet.** La Pi 5 tiene reloj, pero sin la batería opcional no lo conserva
+apagada. Sin internet arranca con la última hora que guardó, así que las fechas de logs y
+`ensayo_NNN` pueden quedar desfasadas (los ULog de la Pixhawk no: usan GPS).
+
+- Si la hora está mal, la app muestra en la cabecera **⏱ Pi atrasada … — sincronizar**: al
+  pulsarlo pone la hora de la Pi con la de tu teléfono o laptop.
+- Para que el botón funcione, **una sola vez** en la Pi:
+  `sudo bash ~/App_FlightMode/studio/tools/permitir_hora.sh`
+  (crea `/etc/sudoers.d/flightmode-hora`, que sólo permite `date -s` sin contraseña).
+- Cada `metadata.txt` de ensayo guarda además la hora del navegador y el desfase.
+- Solución permanente: batería RTC oficial de la Pi 5 en el conector BAT.
 
 ## Elegir el modo de red: auto o propia
 
@@ -135,15 +142,18 @@ la terminal de la Pi.
 
 ## Uso de la app en una prueba
 
-1. Abre la app y elige el perfil **Hardware · Raspberry Pi 4 + Pixhawk 6X**.
-2. **Diagnóstico**: todo en verde. El índice de servo avisa hasta que lo verifiques en banco.
+1. Abre la app y elige el perfil **Hardware · Raspberry Pi 5 + Pixhawk 6X**.
+2. **Diagnóstico**: todo en verde. El índice de servo avisa hasta que lo verifiques en banco;
+   si no coincide con la configuración de la Pixhawk (último ULog) es ✗. Si la cabecera muestra
+   **MODO BANCO**, desactívalo antes de volar.
 3. **Checklist y ensayo** → *Registrar ensayo* (guarda los parámetros con los que vas a volar).
 4. **▶ Iniciar perfil**: agente → nodo → estado. Los procesos siguen vivos aunque cierres el
    navegador o se caiga el Wi-Fi.
 5. Después del vuelo:
-   1. descarga el ULog en QGroundControl;
-   2. en **Datos**, súbelo con *Subir .ulg*;
-   3. elige *Procesar en* tu `ensayo_NNN`;
+   1. conecta la Pixhawk a la Pi con un cable USB y en **Datos → Descargar de la Pixhawk**
+      lista y descarga el log (o descárgalo en QGroundControl y súbelo con *Subir .ulg*);
+   2. **Revisar vuelo**: veredicto en segundos (modos, RC, velocidad contra pérdida, actitud);
+   3. elige *Procesar en* tu `ensayo_NNN` y pulsa **Procesar**;
    4. pulsa **Descargar ZIP**.
 6. **■ Detener todo** al terminar.
 
@@ -156,6 +166,14 @@ pasa a **DEGRADADO** o **CAÍDO**:
 - revisa el cable TELEM2 y aleja la Pi y su cable del ESC.
 
 Después del vuelo, el detalle queda en `~/flightmode_ensayos/logs/<fecha>_enlace.log`.
+
+## Durante la prueba: tarjeta "Alimentación Raspberry Pi"
+
+Debe estar en **OK** con todo encendido (Pixhawk, receptor, motor en ralentí). Si pasa a
+**BAJO VOLTAJE** o **LIMITADA** aparece el aviso rojo: la Pi puede reiniciarse sola y el nodo
+desaparecería en vuelo. **AVISO** indica que ya ocurrió desde el arranque o que la entrada de
+5 V está por debajo de 4.85 V. Revisa el regulador y su cable **con carga** antes de volar. El
+detalle queda en `~/flightmode_ensayos/logs/<fecha>_energia.log`.
 
 ## Apagar la Pi correctamente
 
@@ -176,14 +194,18 @@ Espera a que el LED verde deje de parpadear, unos 10 s, y entonces desconecta.
 | Pide token | `cat ~/.flightmode_studio_token` en la Pi, y abre la dirección con `?token=...`. |
 | Con cable, la laptop no obtiene IP `10.42.0.x` | Desconecta y vuelve a conectar el cable. Revisa que se enciendan los LEDs del puerto en ambos lados. |
 | No encuentro la IP por Wi-Fi | Usa el cable (opción A) y por SSH ejecuta `hostname -I`. La segunda IP es la del Wi-Fi. |
-| La Pi se reinicia sola o el LED rojo parpadea | Falta energía. Usa el cargador USB-C de 5.1 V / 3 A y nada en los pines de 5 V del GPIO. Comprueba con `vcgencmd get_throttled`: debe dar `0x0`. |
+| La Pi se reinicia sola o el LED rojo parpadea | Falta energía. Usa una fuente de 5.1 V con capacidad suficiente (la oficial de la Pi 5 es de 5 A) y nada en los pines de 5 V del GPIO. Revisa la tarjeta **Alimentación** de la app o `vcgencmd get_throttled` (debe dar `0x0`). |
+| T1 (agente) no arranca: «ya está abierto por otro proceso» | Otro `MicroXRCEAgent` (p. ej. lanzado a mano por SSH) tiene `/dev/ttyAMA0`. Ciérralo con el `kill <PID>` que muestra la app. |
+| La app tarda en abrir tras actualizarla | Sin internet, `run.sh` intenta instalar dependencias nuevas ~5 s y arranca con las actuales. |
 | Quiero el escritorio gráfico otra vez | `sudo systemctl set-default graphical.target` y `sudo reboot`. |
 
 ## Referencia: qué se configuró en la Pi
 
 | Elemento | Dónde | Para qué |
 |---|---|---|
-| UART de la Pixhawk | `/boot/firmware/config.txt`: `[pi4] dtoverlay=disable-bt` | `/dev/ttyAMA0` en GPIO 14/15 a 921600 baudios |
+| UART de la Pixhawk | `/boot/firmware/config.txt`: `[pi5] dtoverlay=uart0-pi5` (y `[pi4] dtoverlay=disable-bt`) | `/dev/ttyAMA0` en GPIO 14/15 (pines 8/10) a 921600 baudios |
+| Hora desde la app | `/etc/sudoers.d/flightmode-hora` · `permitir_hora.sh` | Botón ⏱ de la cabecera |
+| Descarga de ULog por USB | `pymavlink` en `~/App_FlightMode/studio/.venv` | Datos → Descargar de la Pixhawk |
 | Arranque automático de la app | `crontab -l` → `@reboot … iniciar_app.sh` | La app se inicia sola al encender |
 | Modo texto | `systemctl get-default` = `multi-user.target` | Más RAM libre (Pi 4 de 2 GB) |
 | Hora por NTP (IPv4) | `/etc/systemd/timesyncd.conf.d/flightmode.conf` | Fechas correctas en ensayos y ULog |

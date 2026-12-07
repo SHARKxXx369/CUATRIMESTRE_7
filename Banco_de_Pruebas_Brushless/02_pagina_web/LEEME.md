@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 `banco_pagina_demo.html` es la misma página que sirve la ESP32, pero con una placa simulada en JavaScript (`mock.js`). Ábrela con doble clic en cualquier navegador; no hace falta hardware.

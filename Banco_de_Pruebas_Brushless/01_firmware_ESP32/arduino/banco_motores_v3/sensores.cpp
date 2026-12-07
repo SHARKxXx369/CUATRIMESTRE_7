@@ -1,4 +1,4 @@
-// sensores.cpp — HX711 (librería bogde), ADC (FZ0430 y ACS758), BME280 y RPM por interrupción.
+// sensores.cpp — HX711 (librería bogde), ADC (divisor FZ0430 y ACS758), BME280 y RPM (TCRT5000) por interrupción.
 #include <Arduino.h>
 #include <Wire.h>
 #include "HX711.h"
@@ -66,7 +66,10 @@ bool sensores_hx_promedio(void *, int celda, int n, double *raw) {
 }
 
 void sensores_init(banco_t *b) {
-  for (int i = 0; i < NCELDAS; i++) hx[i].begin(PIN_DOUT[i], PIN_SCK[i]);
+  for (int i = 0; i < NCELDAS; i++) {
+    hx[i].begin(PIN_DOUT[i], PIN_SCK[i]);
+    pinMode(PIN_DOUT[i], INPUT_PULLUP);   // desconectado = nunca "listo", no basura
+  }
 
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(400000);

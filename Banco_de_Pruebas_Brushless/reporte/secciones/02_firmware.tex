@@ -18,7 +18,7 @@ Las tres plataformas compilan el \textbf{mismo} \texttt{banco\_core.c}. Lo que s
 \texttt{comun/\allowbreak{}} & \texttt{banco\_core.c/\allowbreak{}.h}, \texttt{banco\_config.h} (pines, límites, tiempos) \\ \hline
 \texttt{arduino/\allowbreak{}banco\_motores\_v3/\allowbreak{}} & Sketch: \texttt{sensores}, \texttt{almacen}, \texttt{red\_web} + copias de \texttt{comun} \\ \hline
 \texttt{esp-idf/\allowbreak{}} & Proyecto ESP-IDF v6.1; usa \texttt{comun/\allowbreak{}} como componente \\ \hline
-\texttt{sitl/\allowbreak{}} & Planta simulada, 21 escenarios de prueba y servidor web de simulación \\ \hline
+\texttt{sitl/\allowbreak{}} & Planta simulada, 22 escenarios de prueba y servidor web de simulación \\ \hline
 \end{tabularx}\end{center}
 
 \subsection{Ciclo de control (cada 1 ms)}
@@ -40,14 +40,20 @@ Failsafe & 3 s sin consultas de la página & Para y desarma \\ \hline
 Sobrecorriente & I > \texttt{imax} durante 300 ms & Para y desarma \\ \hline
 Voltaje bajo & V < \texttt{vmin} durante 500 ms, con throttle > 5 \% & Para y desarma \\ \hline
 Falla de sensor & Sin V/I válidos durante 300 ms con el motor en marcha & Para y desarma \\ \hline
+Sin sensor de corriente (opción en Ajustes) & Solo para pruebas sin hélice: la corriente no se exige ni se mide & Sin límite de sobrecorriente; la página lo avisa mientras esté activa \\ \hline
 PARO & Botón en la página & Para y desarma de inmediato \\ \hline
+Calibración del ESC & Solo desarmado; se cancela sin página (3 s) o a los 2 min & Regresa al pulso mínimo \\ \hline
 \end{tabularx}\end{center}
+
+\subsection{ESC: revisión del PWM y calibración}
+
+En \textbf{Calibración y ajustes} la página muestra el pulso que manda el firmware y el que mide el propio ESP32 en el GPIO 17 (el pin es salida y entrada a la vez; una interrupción mide cada flanco). Si dice «sin medición», el pin no está oscilando. La calibración del rango (1000--2000 $\mu$s) se hace en tres pasos: pulso máximo $\rightarrow$ conectar la batería del ESC $\rightarrow$ pulso mínimo $\rightarrow$ terminar, siempre sin hélice.
 
 \subsection{Mediciones}
 
 \begin{itemize}
 \item Empuje: \texttt{F = m\_C1 $\cdot$ g}
-\item Torque diferencial: \texttt{T = (m\_C2 - m\_C3) $\cdot$ g $\cdot$ r}, con \texttt{r = 3.5 cm} (CAD v3)
+\item Torque diferencial: \texttt{T = (m\_C2 - m\_C3) $\cdot$ g $\cdot$ r}, con \texttt{r = 2.27 cm} (medido en \texttt{03\_diseno\_3D/\allowbreak{}ensamble\_final/\allowbreak{}Ensamble Banco.SLDASM})
 \item RPM por periodo entre pulsos: \texttt{rpm = $\Delta$pulsos $\cdot$ 60e6 /\allowbreak{} ($\Delta$t\_us $\cdot$ ppr)}
 \item Potencia eléctrica \texttt{V$\cdot$I}; mecánica \texttt{T$\cdot$$\omega$}; eficiencia \texttt{P\_mec/\allowbreak{}P\_elec}; \texttt{gf/\allowbreak{}W}
 \end{itemize}
@@ -56,15 +62,21 @@ PARO & Botón en la página & Para y desarma de inmediato \\ \hline
 
 \begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
 \rowcolor{gray!15}Señal & Componente & GPIO \\ \hline
-Celdas C1, C2, C3 & HX711 (DT / SCK) & 4/5, 6/7, 15/16 \\ \hline
+Empuje (C1) & Celda de 10 kg + HX711 (DT / SCK) & 4 / 5 \\ \hline
+Torque A (C2) & Celda de 5 kg + HX711 & 6 / 7 \\ \hline
+Torque B (C3) & Celda de 5 kg + HX711 & 15 / 16 \\ \hline
 I2C & BME280 (SDA / SCL) & 8 / 9 \\ \hline
-Voltaje & FZ0430 + 10 k$\Omega$ de S a GND (relación 0.125) & 1 \\ \hline
-Corriente & ACS758LCB-100B a 5 V + divisor 10 k$\Omega$ / 10 k$\Omega$ & 2 \\ \hline
+Voltaje & Módulo divisor FZ0430 (0--25 V) + 10 k$\Omega$ de S a GND (relación 0.125) & 10 (el GPIO 1 de la placa de pruebas quedó dañado) \\ \hline
+Corriente & ACS758LCB-100B a 3.3 V, salida OU1 directa & 3 (GPIO 1 dio lecturas falsas) \\ \hline
 ESC & PWM 50 Hz & 17 \\ \hline
-RPM & MH-Sensor-Series a 3.3 V & 18 \\ \hline
+RPM & Módulo TCRT5000 (IR reflectivo, salida DO) a 3.3 V & 18 \\ \hline
 \end{tabularx}\end{center}
 
-Voltaje y corriente se leen con el ADC1, promediando 16 muestras cada 25 ms. El ACS758 entrega 20 mV/A; tras el divisor son 10 mV/A con cero en 1.25 V. El cero se reajusta solo mientras el motor está desarmado, y un cero fuera de 1.25 V $\pm$ 0.25 V se marca como sensor mal conectado. Los factores \texttt{kv} y \texttt{ki} de la página ajustan la lectura contra un multímetro.
+Voltaje y corriente se leen con el ADC1, promediando 16 muestras cada 25 ms. El ACS758 es ratiométrico: a 5 V da 20 mV/A, así que a 3.3 V da \textbf{13.2 mV/A con cero en 1.65 V} (-100 A = 0.33 V, +100 A = 2.97 V) y no necesita divisor. El cero se reajusta solo mientras el motor está desarmado, y un cero fuera de 1.65 V $\pm$ 0.25 V se marca como sensor mal conectado. Los factores \texttt{kv} y \texttt{ki} de la página ajustan la lectura contra un multímetro. La página muestra una línea de diagnóstico con los milivoltios crudos de ambos pines y el cero aprendido del ACS758; si la lectura es inválida, V, I y potencias aparecen como "--". Si el pin de voltaje lee menos de 0.1 V (divisor desconectado o sin batería) o más de 3.1 V (ADC saturado), la lectura de V/I se marca como inválida; con el motor en marcha eso detiene el motor.
+
+\textbf{Sensor de RPM (TCRT5000):} se usa la salida digital DO, que baja cuando la marca reflejante pasa frente al sensor; el firmware cuenta flancos de bajada con interrupción y antirrebote de 200 $\mu$s. Colócalo a 2--10 mm del buje, pon una marca blanca o reflejante sobre fondo oscuro, ajusta el potenciómetro del módulo hasta que su LED cambie con la marca y configura \texttt{ppr} = número de marcas. Tápalo de la luz directa: el infrarrojo del sol lo satura.
+
+\textbf{Alimentación:} HX711, BME280 y TCRT5000 a 3.3 V (sus salidas van directo al ESP32); el ACS758 también a 3.3 V (el vendedor lo especifica de 3 a 5.5 V; su precisión nominal está dada a 5 V, por eso se ajusta con \texttt{ki}); el FZ0430 no necesita alimentación.
 
 \subsection{Mejora: mediciones ambientales (BME280)}
 
@@ -91,30 +103,9 @@ idf.py -p COMx flash
 \end{lstlisting}
 Ambas versiones guardan la calibración con las mismas claves de NVS, así que se puede cambiar de una a otra sin recalibrar.
 
-\subsection{Simulación en Wokwi}
+\subsection{Validación}
 
-Complementa al SITL: el SITL prueba la lógica, y Wokwi prueba el \textbf{firmware ESP-IDF completo} sobre una ESP32 emulada (drivers, HX711 por pines, PWM, servidor web).
-
-\begin{enumerate}
-\item En \texttt{esp-idf/\allowbreak{}} ejecuta \texttt{.\textbackslash{}compilar\_wokwi.ps1}. Compila en \texttt{build\_wokwi/\allowbreak{}} con \texttt{sdkconfig.wokwi}.
-\item Abre la carpeta \texttt{esp-idf/\allowbreak{}} en VS Code y usa F1 $\rightarrow$ \textbf{Wokwi: Start Simulator}.
-\item Abre \texttt{http:/\allowbreak{}/\allowbreak{}localhost:8180} para ver la página real.
-\end{enumerate}
-
-\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
-\rowcolor{gray!15}Parte en \texttt{diagram.json} & Pin & Uso \\ \hline
-HX711 \texttt{c1} (50 kg) & DT 4 / SCK 5 & Empuje: mueve el slider para simular carga \\ \hline
-HX711 \texttt{c2}, \texttt{c3} (5 kg) & 6/7, 15/16 & Torque diferencial \\ \hline
-Potenciómetros \texttt{volt}, \texttt{corr} & 1, 2 & Simulan FZ0430 y ACS758; \texttt{corr} debe quedar cerca de 1.25 V al arrancar \\ \hline
-Servo \texttt{esc} & 17 & El ángulo muestra el throttle que manda el firmware \\ \hline
-Botón \texttt{rpm} & 18 & Cada clic es un pulso del sensor de RPM \\ \hline
-\end{tabularx}\end{center}
-
-Diferencias con la placa real:
-\begin{itemize}
-\item Wokwi no soporta el modo punto de acceso. La variante Wokwi se conecta a \texttt{Wokwi-GUEST}. **No cargues \texttt{build\_wokwi} en la placa.**
-\item Las RPM solo cambian con el botón; no hay motor.
-\end{itemize}
+La validación se hace con el SITL (\texttt{sitl/\allowbreak{}}). Los archivos de Wokwi (\texttt{esp-idf/\allowbreak{}diagram.json}, \texttt{sdkconfig.wokwi}, \texttt{compilar\_wokwi.ps1}) quedan como referencia y ya no se usan.
 
 \subsection{Resultados de compilación}
 

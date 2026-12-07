@@ -180,6 +180,37 @@ def validate(values: dict, flds: list[dict]) -> tuple[dict, list[str], list[str]
     return typed, errors, warnings
 
 
+def effective(values: dict, flds: list[dict]) -> dict:
+    """Valor que usará el nodo: el del YAML o, si falta, el default del código (o del esquema)."""
+    out = {}
+    for f in flds:
+        n = f["name"]
+        if n in values:
+            out[n] = values[n]
+        elif f.get("code_default") is not None:
+            out[n] = f["code_default"]
+        elif f.get("default") is not None:
+            out[n] = f["default"]
+    return out
+
+
+def flight_violations(values: dict, flds: list[dict]) -> list[str]:
+    """Parámetros fuera de los límites de VUELO del esquema (flight_min / flight_max)."""
+    eff = effective(values, flds)
+    out = []
+    for f in flds:
+        n = f["name"]
+        v = eff.get(n)
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            continue
+        src = "" if n in values else " (default del código)"
+        if "flight_min" in f and v < f["flight_min"]:
+            out.append(f"{n} = {v}{src} < {f['flight_min']} (límite de vuelo)")
+        if "flight_max" in f and v > f["flight_max"]:
+            out.append(f"{n} = {v}{src} > {f['flight_max']} (límite de vuelo)")
+    return out
+
+
 def yaml_scalar(v) -> str:
     """Escalar YAML que ROS 2 interpreta con el tipo correcto (double siempre con punto)."""
     if isinstance(v, bool):

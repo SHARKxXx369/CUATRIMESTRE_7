@@ -1,0 +1,95 @@
+{
+  "ulog": "log_256_2026-11-13-21-03-04.ulg",
+  "duracion_s": 30.2,
+  "FW_AIRSPD_STALL": 7.0,
+  "FW_AIRSPD_MIN": 10.0,
+  "vuelos": [
+    {
+      "despegue_s": 26.7,
+      "aterrizaje_s": 29.7,
+      "duracion_s": 3.0
+    }
+  ],
+  "modos": [
+    {
+      "t_s": 0.0,
+      "modo": "STAB",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 27.8,
+      "modo": "LOITER",
+      "armado": true,
+      "failsafe": true
+    },
+    {
+      "t_s": 30.2,
+      "modo": "STAB",
+      "armado": true,
+      "failsafe": false
+    }
+  ],
+  "rc": {
+    "perdido": false,
+    "tramas_perdidas": 0,
+    "tramas_totales": 62236
+  },
+  "cas_aire": {
+    "min": -17.5,
+    "t_min_s": 28.0,
+    "mediana": -11.3,
+    "s_bajo_pérdida": 3.0
+  },
+  "actitud_aire": {
+    "roll_max_deg": 176.0,
+    "t_roll_s": 28.0,
+    "pitch_max_deg": 86.0,
+    "t_pitch_s": 27.8
+  },
+  "descenso_max_m_s": 4.2,
+  "altura_aire_m": [
+    -2.0,
+    5.0
+  ],
+  "detector_fallas": {
+    "fd_roll": 28.1,
+    "fd_pitch": 27.8
+  },
+  "bateria": {
+    "v_max": 16.41,
+    "v_min": 15.26,
+    "i_max_a": 24.2
+  },
+  "mensajes": [
+    {
+      "t_s": 0.0,
+      "nivel": 6,
+      "texto": "[commander] Armed by RC switch"
+    },
+    {
+      "t_s": 26.7,
+      "nivel": 6,
+      "texto": "[commander] Takeoff detected"
+    },
+    {
+      "t_s": 27.8,
+      "nivel": 4,
+      "texto": "[failsafe] Failsafe activated: entering Hold for 5 seconds"
+    },
+    {
+      "t_s": 29.8,
+      "nivel": 4,
+      "texto": "[health_and_arming_checks] Preflight Fail: Attitude failure (roll)"
+    }
+  ],
+  "alertas": [
+    "Failsafe de PX4 activado en t = 27.8 s",
+    "CAS por debajo de FW_AIRSPD_STALL = 7 m/s durante 3.0 s (desde t = 26.8 s; mínimo -17.5 m/s): vuelo en pérdida",
+    "|Alabeo| de 176° en t = 28.0 s (pérdida de control)",
+    "|Cabeceo| de 86° en t = 27.8 s",
+    "Detector de fallas: fd_roll en t = 28.1 s, fd_pitch en t = 27.8 s"
+  ],
+  "veredicto": "revisar: 5 alerta(s)",
+  "figura": "log_256_2026-11-13-21-03-04.png"
+}

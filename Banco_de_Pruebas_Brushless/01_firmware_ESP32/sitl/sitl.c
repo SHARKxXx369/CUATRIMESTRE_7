@@ -140,7 +140,7 @@ sitl_t *sitl_crear(void) {
   p->r_interna = 0.035f;
   p->v = p->v_bateria;
   p->ruido_cuentas = 40.0f;
-  p->brazo_m = 0.035f;
+  p->brazo_m = 0.0227f;   /* ensamble final */
   p->temp_c = 24.0f;
   p->hum_pct = 45.0f;
   p->pres_pa = 81500.0f;
@@ -184,8 +184,8 @@ void sitl_paso(sitl_t *s, int ms) {
     if (t - p->t_adc >= ADC_PERIODO_MS) {
       p->t_adc = t;
       float signo = p->acs_invertido ? -1.0f : 1.0f;
-      float mv_i = ACS_CERO_MV + p->adc_cero_error_mv + signo * p->i * ACS_MV_POR_A + ruido() * 1.5f;
-      float mv_v = p->v * VBAT_RELACION * 1000.0f + ruido() * 1.5f;
+      float mv_i = ACS_CERO_MV + p->adc_cero_error_mv + signo * p->i * ACS_MV_POR_A + ruido() * 15.0f;   /* ruido medido en la placa real (ya promediado) */
+      float mv_v = p->volt_desconectado ? fabsf(ruido()) * 5.0f : p->v * VBAT_RELACION * 1000.0f + ruido() * 15.0f;   /* ruido medido en la placa real (ya promediado) */
       banco_adc(b, !p->adc_muerto, mv_v, mv_i);
     }
     if (t - p->t_bme >= BME_PERIODO_MS) {

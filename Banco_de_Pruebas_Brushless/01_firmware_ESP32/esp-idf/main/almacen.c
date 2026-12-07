@@ -60,6 +60,7 @@ static void cfg_guardar(void *ctx, const banco_cfg_t *c) {
   put_f("imax", c->imax);
   put_f("vmin", c->vmin);
   nvs_set_i32(nvs, "inv", c->inv);
+  nvs_set_i32(nvs, "sin_i", c->sin_i);
   for (int i = 0; i < NCELDAS; i++) put_f(NVS_F[i], c->factor[i]);
   nvs_commit(nvs);
 }
@@ -108,5 +109,6 @@ void almacen_cargar_cfg(banco_cfg_t *c) {
   c->imax = get_f("imax", c->imax);
   c->vmin = get_f("vmin", c->vmin);
   c->inv  = get_i("inv", c->inv);
+  c->sin_i = get_i("sin_i", c->sin_i);
   for (int i = 0; i < NCELDAS; i++) c->factor[i] = get_f(NVS_F[i], c->factor[i]);
 }

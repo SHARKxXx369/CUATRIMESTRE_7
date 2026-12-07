@@ -16,6 +16,8 @@
   <div id="state-badge" class="badge state-unknown" title="Estado publicado por el nodo">
     <span class="dot"></span><span class="label">sin datos</span>
   </div>
+  <span id="bench-badge" class="badge bench-badge hidden" title="Límites de vuelo relajados para pruebas en tierra (pestaña Diagnóstico)">MODO BANCO</span>
+  <button id="clock-badge" class="badge clock-badge hidden" title="El reloj de la Pi difiere del de este dispositivo">⏱ hora</button>
   <div class="spacer"></div>
   <button id="btn-start-all" class="btn">▶ Iniciar perfil</button>
   <button id="btn-stop-all" class="btn">■ Detener todo</button>
@@ -74,7 +76,13 @@
   </section>
 
   <section id="tab-diag" class="panel">
-    <div class="toolbar"><div></div><button class="btn primary" id="btn-diag">Volver a comprobar</button></div>
+    <div class="toolbar">
+      <div class="muted" id="bench-info">Modo banco: límites de vuelo relajados SÓLO para pruebas en tierra con hélice fuera.</div>
+      <div class="toolbar-actions">
+        <button class="btn" id="btn-bench">Activar modo banco</button>
+        <button class="btn primary" id="btn-diag">Volver a comprobar</button>
+      </div>
+    </div>
     <div id="diag-list" class="diag-list"></div>
   </section>
 
@@ -108,6 +116,14 @@
         <label class="inline">Procesar en <select id="ulog-target"><option value="">ensayo nuevo</option></select></label>
         <div id="ulog-msg" class="msg"></div>
         <table class="ulog-table" id="ulog-table"></table>
+        <div id="triage-box" class="triage-box hidden"></div>
+        <details class="px4dl">
+          <summary>Descargar de la Pixhawk (cable USB Pixhawk → Pi)</summary>
+          <p class="muted">Por MAVLink, ~250 kB/s (un vuelo de 40 MB ≈ 3 min). Los logs quedan en <code>pixhawk/</code> y se revisan automáticamente.</p>
+          <div class="toolbar-actions"><button class="btn" id="btn-px4-list">Listar logs de la Pixhawk</button></div>
+          <div id="px4-msg" class="msg"></div>
+          <table class="ulog-table" id="px4-table"></table>
+        </details>
       </div>
       <div>
         <div class="toolbar"><h3>Ensayos procesados</h3></div>

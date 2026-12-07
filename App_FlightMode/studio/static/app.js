@@ -77,6 +77,7 @@
     await selectProfile(profileId);
     showTab(activeTab);
     if (!pollTimer) poll();
+    checkClock();
   }
   $("#profile").addEventListener("change", (e) => selectProfile(e.target.value));
 
@@ -229,8 +230,41 @@
     const bad = Object.values(link.topics || {}).filter((v) => v.status === "bajo" || v.status === "caido").map((v) => v.label);
     return { id: "enlace", title: "Enlace PX4", alert: `${LINK_TXT[link.overall]}: ${bad.join(", ")} (revisar cable TELEM2 / ruido; PX4 puede retirar el modo)` };
   }
+  // Alimentación de la Pi (vcgencmd): bajo voltaje / limitación. Ver `power: true` en el perfil.
+  let powerCard = null;
+  const POWER_TXT = { ok: "OK", aviso: "AVISO", bajo_voltaje: "BAJO VOLTAJE", limitada: "LIMITADA", sin_datos: "sin datos" };
+  function buildPowerCard() {
+    powerCard = { card: el("div", { class: "tm-card power-card" }), list: el("div", { class: "link-list" }),
+                  head: el("div", { class: "tm-value" }, "—") };
+    powerCard.card.append(el("div", { class: "tm-label" }, "Alimentación Raspberry Pi"), powerCard.head, powerCard.list);
+    $("#telemetry").append(powerCard.card);
+  }
+  function updatePower(p) {
+    if (!powerCard) return;
+    if (!p || !p.available) { powerCard.card.className = "tm-card power-card power-sin_datos"; powerCard.head.textContent = "no disponible"; return; }
+    const st = p.status || "sin_datos";
+    powerCard.card.className = "tm-card power-card power-" + st;
+    powerCard.head.textContent = POWER_TXT[st] || st;
+    powerCard.list.innerHTML = "";
+    const row = (k, v, cls) => powerCard.list.append(el("div", { class: "link-row " + (cls || "") }, el("span", {}, k), el("span", {}, v)));
+    if (p.ext5v_v != null) row("Entrada 5 V", p.ext5v_v.toFixed(2) + " V", p.ext5v_v < 4.85 ? "link-bajo" : "link-ok");
+    if (p.temp_c != null) row("Temperatura", p.temp_c.toFixed(0) + " °C", p.temp_c > 80 ? "link-bajo" : "link-ok");
+    row("Ahora", (p.now || []).join(", ") || "sin problemas", (p.now || []).length ? "link-caido" : "link-ok");
+    row("Desde el arranque", (p.since_boot || []).join(", ") || "—", (p.since_boot || []).length ? "link-bajo" : "link-ok");
+    if (p.boot_note) powerCard.list.append(el("div", { class: "link-row link-bajo" }, el("span", {}, p.boot_note)));
+  }
+  function powerAlert(p) {
+    if (!p || !p.available) return null;
+    if (p.status === "bajo_voltaje" || p.status === "limitada")
+      return { id: "energia", title: "Alimentación Pi", alert: `${POWER_TXT[p.status]}: ${(p.now || []).join(", ")}${p.ext5v_v != null ? ` (5 V = ${p.ext5v_v.toFixed(2)} V)` : ""} — la Pi puede reiniciarse; revisar regulador/cable` };
+    if ((p.since_boot || []).includes("bajo voltaje"))
+      return { id: "energia", title: "Alimentación Pi", alert: "Hubo bajo voltaje desde el arranque (vcgencmd get_throttled): revisar el regulador CON carga antes de volar" };
+    return null;
+  }
+
   function buildTelemetry() {
     tmCards.clear();
+    if (profile.power) buildPowerCard(); else powerCard = null;
     if ((profile.link || []).length) buildLinkCard(); else linkCard = null;
     profile.monitors.filter((m) => m.id !== "state").forEach((m) => {
       const value = el("div", { class: "tm-value" }, "—");
@@ -286,13 +320,53 @@
       updateTerms(st.terminals);
       updateTelemetry(st);
       updateLink(st.monitor.link);
-      const la = linkAlert(st.monitor.link);
-      updateAlert(la ? [la, ...st.terminals] : st.terminals);
+      updatePower(st.power);
+      updateBench(st.bench);
+      const extra = [powerAlert(st.power), linkAlert(st.monitor.link)].filter(Boolean);
+      updateAlert([...extra, ...st.terminals]);
       lastState = st.state;
     } catch (e) { /* servidor no disponible: reintentar */ }
     pollTimer = setTimeout(poll, 1000);
   }
   let lastState = null;
+
+  // ---------------------------------------------------------------- modo banco
+  let benchActive = false;
+  function updateBench(b) {
+    benchActive = !!(b && b.active);
+    $("#bench-badge").classList.toggle("hidden", !benchActive);
+    if (benchActive) $("#bench-badge").title = `Activo desde ${b.since || "?"}: límites de vuelo relajados. Desactivar antes de volar (pestaña Diagnóstico).`;
+    $("#btn-bench").textContent = benchActive ? "Desactivar modo banco" : "Activar modo banco";
+    $("#btn-bench").className = "btn" + (benchActive ? " danger" : "");
+  }
+  $("#btn-bench").addEventListener("click", async () => {
+    const on = !benchActive;
+    if (on && !confirm("Modo banco: los parámetros fuera de los límites de VUELO (p. ej. doublet grande) sólo avisarán.\n\nÚsalo sólo en tierra con la hélice fuera. ¿Activar?")) return;
+    try { updateBench(await api("PUT", "/api/bench/" + profileId, { active: on })); loadDiag(); } catch (e) { alert(e.message); }
+  });
+
+  // ---------------------------------------------------------------- hora de la Pi
+  // La Pi en campo no tiene RTC con batería ni NTP: se compara con el reloj de este dispositivo.
+  const clockFields = () => ({ browser_epoch_ms: Date.now(), browser_time: new Date().toString() });
+  let clockOffset = 0;
+  const fmtOffset = (s) => { const a = Math.abs(s); return a >= 86400 ? (a / 86400).toFixed(1) + " d" : a >= 3600 ? (a / 3600).toFixed(1) + " h" : a >= 60 ? Math.round(a / 60) + " min" : Math.round(a) + " s"; };
+  async function checkClock() {
+    try {
+      const t0 = Date.now(); const r = await api("GET", "/api/time"); const t1 = Date.now();
+      clockOffset = (r.epoch_ms - (t0 + t1) / 2) / 1000;
+      const bad = Math.abs(clockOffset) > 60;
+      const b = $("#clock-badge");
+      b.classList.toggle("hidden", !bad);
+      if (bad) { b.textContent = `⏱ Pi ${clockOffset < 0 ? "atrasada" : "adelantada"} ${fmtOffset(clockOffset)} — sincronizar`; b.title = `Reloj de la Pi: ${r.local}`; }
+    } catch (e) { /* sin servidor */ }
+  }
+  $("#clock-badge").addEventListener("click", async () => {
+    if (!confirm(`Poner la hora de la Pi con la de este dispositivo (${new Date().toLocaleString()})?`)) return;
+    try { const r = await api("POST", "/api/time", { epoch_ms: Date.now() }); alert(r.changed ? `Hora actualizada: ${r.now}` : "La hora ya coincidía."); }
+    catch (e) { alert(e.message); }
+    checkClock();
+  });
+  setInterval(checkClock, 60000);
 
   // ---------------------------------------------------------------- diseñador
   let paramsData = null;
@@ -685,7 +759,7 @@
   $("#btn-check-reset").addEventListener("click", () => { store.set(ckKey(), {}); buildChecklist(); });
   $("#btn-ensayo").addEventListener("click", async () => {
     try {
-      const r = await api("POST", "/api/ensayo/" + profileId, { notes: $("#ensayo-notes").value, checklist: store.get(ckKey(), {}) });
+      const r = await api("POST", "/api/ensayo/" + profileId, { notes: $("#ensayo-notes").value, checklist: store.get(ckKey(), {}), ...clockFields() });
       setMsg($("#ensayo-msg"), "Ensayo registrado en " + r.dir + ". Tras el vuelo: pestaña Datos → «Procesar en» este ensayo.", "ok");
     } catch (e) { setMsg($("#ensayo-msg"), e.message, "err"); }
   });
@@ -710,10 +784,71 @@
     u.ulogs.forEach((x) => {
       const b = el("button", { class: "btn small", disabled: processing }, "Procesar");
       b.addEventListener("click", () => processUlog(x.name));
-      tb.append(el("tr", {}, el("td", { class: "name" }, x.name), el("td", { class: "num" }, x.size_mb + " MB"),
-        el("td", { class: "num" }, x.mtime), el("td", {}, b)));
+      const rv = el("button", { class: "btn small", disabled: processing, title: "Modos, RC, velocidad contra pérdida, actitud, detector de fallas" }, "Revisar vuelo");
+      rv.addEventListener("click", () => triageUlog(x.name));
+      const verdict = x.triage ? el("div", { class: "triage-verdict " + (x.triage.alertas ? "bad" : "good") }, x.triage.veredicto) : null;
+      tb.append(el("tr", {}, el("td", { class: "name" }, x.name, verdict), el("td", { class: "num" }, x.size_mb + " MB"),
+        el("td", { class: "num" }, x.mtime), el("td", { class: "actions" }, rv, b)));
     });
   }
+
+  // revisión rápida del vuelo (triage)
+  function showTriage(t) {
+    const box = $("#triage-box"); box.innerHTML = ""; box.classList.remove("hidden");
+    box.append(el("header", {}, el("h4", {}, "Revisión de " + t.ulog), el("button", { class: "btn small", onclick: () => box.classList.add("hidden") }, "Cerrar")),
+      el("div", { class: "triage-verdict " + ((t.alertas || []).length ? "bad" : "good") }, t.veredicto));
+    (t.alertas || []).forEach((a) => box.append(el("div", { class: "warn" }, "⚠ " + a)));
+    const facts = [];
+    (t.vuelos || []).forEach((v, i) => facts.push(`vuelo ${i + 1}: ${v.despegue_s}–${v.aterrizaje_s} s (${v.duracion_s} s)`));
+    if (t.cas_aire) facts.push(`CAS en el aire: mín ${t.cas_aire.min} m/s (t ${t.cas_aire.t_min_s} s), mediana ${t.cas_aire.mediana} m/s; pérdida ${t.FW_AIRSPD_STALL ?? "?"} m/s`);
+    if (t.actitud_aire) facts.push(`|alabeo| máx ${t.actitud_aire.roll_max_deg}° · |cabeceo| máx ${t.actitud_aire.pitch_max_deg}°`);
+    if (t.rc) facts.push(`RC: ${t.rc.perdido ? "PERDIDO" : "sin pérdida"} · tramas perdidas ${t.rc.tramas_perdidas}/${t.rc.tramas_totales}`);
+    if (t.bateria) facts.push(`batería ${t.bateria.v_max} → ${t.bateria.v_min} V, I máx ${t.bateria.i_max_a} A`);
+    facts.push("modos: " + (t.modos || []).map((m) => `${m.t_s}s ${m.modo}${m.failsafe ? " FS" : ""}`).join(" → "));
+    box.append(el("ul", { class: "triage-facts" }, facts.map((f) => el("li", {}, f))));
+    if (t.figura) {
+      const url = authUrl(`/api/ulogs/${profileId}/triage/${encodeURIComponent(t.figura)}`) + "&v=" + Date.now();
+      box.append(el("a", { href: url, target: "_blank" }, el("img", { class: "triage-fig", src: url, alt: "figura del vuelo" })));
+    }
+    if ((t.mensajes || []).length) {
+      const d = el("details", {}, el("summary", {}, `Mensajes de PX4 (${t.mensajes.length})`));
+      t.mensajes.forEach((m) => d.append(el("div", { class: "mono small" }, `${m.t_s}s [${m.nivel}] ${m.texto}`)));
+      box.append(d);
+    }
+  }
+  async function triageUlog(name) {
+    setMsg($("#ulog-msg"), `Revisando ${name}…`, "");
+    try { const t = await api("POST", "/api/ulogs/" + profileId + "/triage", { ulog: name }); setMsg($("#ulog-msg"), t.veredicto, (t.alertas || []).length ? "warn" : "ok"); showTriage(t); loadData(); }
+    catch (e) { setMsg($("#ulog-msg"), e.message, "err"); }
+  }
+
+  // ULogs directamente de la Pixhawk (MAVLink por USB a la Pi)
+  let px4Timer = null;
+  async function px4Poll() {
+    clearTimeout(px4Timer);
+    let s;
+    try { s = await api("GET", "/api/px4logs/" + profileId); } catch (e) { return; }
+    const msg = $("#px4-msg");
+    if (s.error) setMsg(msg, s.error, "err");
+    else if (s.busy && s.progress) setMsg(msg, `Descargando log ${s.progress.id}: ${s.progress.pct} % (${s.progress.kB_s} kB/s)…`, "");
+    else if (s.busy) setMsg(msg, `${s.action === "listar" ? "Consultando" : "Descargando de"} la Pixhawk${s.dev ? " en " + s.dev : ""}…`, "");
+    else if (s.saved.length && s.action === "descargar") setMsg(msg, "Guardado(s): " + s.saved.join(", ") + " — revisados automáticamente", "ok");
+    else setMsg(msg, s.logs.length ? `${s.logs.length} log(s) en la Pixhawk (${s.dev})` : "", "");
+    const tb = $("#px4-table"); tb.innerHTML = "";
+    s.logs.slice().reverse().slice(0, 30).forEach((x) => {
+      const b = el("button", { class: "btn small", disabled: s.busy }, "Descargar");
+      b.addEventListener("click", async () => {
+        try { await api("POST", `/api/px4logs/${profileId}/download`, { ids: [x.id] }); px4Poll(); } catch (e) { setMsg(msg, e.message, "err"); }
+      });
+      tb.append(el("tr", {}, el("td", {}, "id " + x.id), el("td", { class: "num" }, x.size_mb + " MB"),
+        el("td", { class: "num" }, x.fecha_utc + " UTC"), el("td", {}, b)));
+    });
+    if (s.busy) px4Timer = setTimeout(px4Poll, 1000);
+    else if (s.action === "descargar") loadData();
+  }
+  $("#btn-px4-list").addEventListener("click", async () => {
+    try { await api("POST", `/api/px4logs/${profileId}/list`); px4Poll(); } catch (e) { setMsg($("#px4-msg"), e.message, "err"); }
+  });
 
   function renderEnsayos(e) {
     $("#ensayos-dir").textContent = e.dir;
@@ -759,7 +894,7 @@
     document.querySelectorAll("#ulog-table button").forEach((b) => (b.disabled = true));
     setMsg($("#ulog-msg"), `Procesando ${name}… (ULog grandes: hasta ~1 min)`, "");
     try {
-      const body = { ulog: name, notes: $("#ensayo-notes").value, checklist: store.get(ckKey(), {}) };
+      const body = { ulog: name, notes: $("#ensayo-notes").value, checklist: store.get(ckKey(), {}), ...clockFields() };
       if ($("#ulog-target").value) body.ensayo = $("#ulog-target").value;
       const r = await api("POST", "/api/ulogs/" + profileId + "/process", body);
       setMsg($("#ulog-msg"), `${r.ensayo}: ${r.doublets} doublet(s), ${r.segundos} s, ZIP ${r.zip_mb} MB` +

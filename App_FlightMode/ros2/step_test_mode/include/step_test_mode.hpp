@@ -114,6 +114,14 @@ private:
 
         // Estado general del vehiculo publicado por PX4.
         double vehicle_status_timeout_s{ 1.0 };
+
+        // Envolvente de vuelo: si la CAS cae bajo el minimo o el alabeo/cabeceo excede el
+        // maximo de forma sostenida (envelope_violation_time_s), el ensayo se aborta y se
+        // entrega el control a HOLD. 0 desactiva cada limite.
+        double envelope_min_airspeed_mps{ 10.0 };
+        double envelope_max_roll_deg{ 45.0 };
+        double envelope_max_pitch_deg{ 30.0 };
+        double envelope_violation_time_s{ 0.5 };
         // Condiciones longitudinales. surface_doublet_delta
         double airspeed_baseline_mps{ 15.0 };
         double airspeed_step_amplitude_mps{ 4.0 };
@@ -304,6 +312,10 @@ private:
     std::atomic<bool> exit_report_pending_{ false };
     StepState exit_state_{ StepState::INACTIVE };
     uint64_t exit_px4_us_{ 0 };
+    // Inicio de la violación de la envolvente en curso (reloj del nodo; 0 = sin violación).
+    rclcpp::Time envelope_violation_start_{ 0, 0, RCL_ROS_TIME };
+    // true si la envolvente debe abortar; devuelve el motivo en reason.
+    bool envelopeViolated(std::string& reason);
 
     double phaseElapsedPx4() const;
     double testElapsedPx4() const;

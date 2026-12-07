@@ -29,6 +29,7 @@ typedef struct {
   float imax;         /* A, 0 = sin límite */
   float vmin;         /* V, 0 = sin límite */
   int   inv;          /* 1 = invierte el signo del torque */
+  int   sin_i;        /* 1 = sin sensor de corriente (solo pruebas sin hélice) */
   float factor[NCELDAS];
 } banco_cfg_t;
 
@@ -70,8 +71,10 @@ typedef struct {
   unsigned cortes[NCELDAS];
 
   /* eléctrico / rpm */
-  bool  adc_ok, cero_listo;
-  float cero_mv;
+  bool  adc_ok, v_ok, i_ok, cero_listo;   /* adc_ok = v_ok && i_ok */
+  int   cero_n;               /* lecturas usadas para el cero */
+  float cero_mv, i_firmada;   /* corriente con signo, ya suavizada */
+  float mv_v_crudo, mv_i_crudo;   /* última lectura del ADC, para diagnóstico */
   float v_bus, corriente, rpm;
   uint32_t pulsos_prev, t_pulso_prev_us, t_rpm_us;
   bool  rpm_iniciado;
@@ -106,6 +109,12 @@ typedef struct {
   double sw_acc[9];
   float pts[MAX_PTS][10];  /* thr, rpm, V, I, Pe, empuje N, torque, Pm, efic, gf/W */
 
+  /* calibración del rango del ESC: 0 inactiva, 1 pulso máximo, 2 pulso mínimo */
+  int   esc_cal;
+  uint32_t t_esc_cal;
+  float salida_pct;                /* lo último que banco_paso mandó al ESC */
+  float pwm_alto_us, pwm_periodo_us;   /* PWM medido en el propio pin (0 = no disponible) */
+
   uint32_t ahora;       /* último tiempo visto (ms) */
   char aviso[200];
 } banco_t;
@@ -123,6 +132,8 @@ void banco_evento_wifi(banco_t *b);        /* el AP se reinició */
 
 /* Un ciclo de control. Devuelve el throttle (%) que se debe aplicar al ESC. */
 float banco_paso(banco_t *b, uint32_t ahora_ms);
+/* La plataforma informa el PWM que mide en el pin del ESC (revisión de la señal). */
+void  banco_pwm_medido(banco_t *b, float alto_us, float periodo_us);
 void  banco_parar(banco_t *b, const char *motivo);
 int   banco_esc_us(float pct);
 

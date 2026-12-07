@@ -1,0 +1,270 @@
+% GENERADO por generar_reporte.py desde los LEEME de las subcarpetas.
+\section{Anexo: contenido de las carpetas}
+\subsection{Firmware para Arduino IDE (\texttt{01\_firmware\_ESP32/\allowbreak{}arduino/\allowbreak{}})}
+
+
+Contiene el sketch \texttt{banco\_motores\_v3/\allowbreak{}}. Es la versión del firmware para Arduino IDE; hace lo mismo que la versión ESP-IDF porque ambas usan el mismo núcleo de \texttt{../\allowbreak{}comun/\allowbreak{}}.
+
+Para abrirlo: Arduino IDE $\rightarrow$ Archivo $\rightarrow$ Abrir $\rightarrow$ \texttt{banco\_motores\_v3/\allowbreak{}banco\_motores\_v3.ino}.
+\subsection{Sketch \texttt{banco\_motores\_v3} (\texttt{01\_firmware\_ESP32/\allowbreak{}arduino/\allowbreak{}banco\_motores\_v3/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Qué hace \\ \hline
+\texttt{banco\_motores\_v3.ino} & \texttt{setup()} y \texttt{loop()}: arranca todo y en cada vuelta lee sensores, llama a \texttt{banco\_paso()} y escribe el ESC \\ \hline
+\texttt{sensores.cpp/\allowbreak{}.h} & HX711 (librería bogde), ADC del divisor y del ACS758, BME280 por I2C y pulsos del TCRT5000 \\ \hline
+\texttt{almacen.cpp/\allowbreak{}.h} & CSV en LittleFS y calibración en NVS (Preferences) \\ \hline
+\texttt{red\_web.cpp/\allowbreak{}.h} & Red WiFi \texttt{BANCO\_MOTORES} y servidor web en \texttt{192.168.4.1} \\ \hline
+\texttt{banco\_core.*}, \texttt{banco\_config.h}, \texttt{bme280.*} & \textbf{Copias} de \texttt{../\allowbreak{}../\allowbreak{}comun/\allowbreak{}} \\ \hline
+\texttt{pagina.h} & Página web generada desde \texttt{05\_codigo\_fuente\_y\_pruebas/\allowbreak{}pagina.html} \\ \hline
+\end{tabularx}\end{center}
+
+**No edites las copias ni \texttt{pagina.h}:** se sobrescriben con \texttt{python 05\_codigo\_fuente\_y\_pruebas/\allowbreak{}build.py}. Edita \texttt{comun/\allowbreak{}} o \texttt{pagina.html}.
+
+Requisitos: core "esp32 by Espressif" 3.x, placa "ESP32S3 Dev Module", librería "HX711" de Bogdan Necula y un esquema de particiones con LittleFS.
+\subsection{Núcleo común del firmware (\texttt{01\_firmware\_ESP32/\allowbreak{}comun/\allowbreak{}})}
+
+
+Código en C puro, sin acceso a hardware. Lo compilan igual Arduino, ESP-IDF y el SITL; es la \textbf{única fuente} de esta lógica.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Contenido \\ \hline
+\texttt{banco\_config.h} & Pines, límites de seguridad, tiempos y valores por defecto (brazo de torque 2.27 cm) \\ \hline
+\texttt{banco\_core.c/\allowbreak{}.h} & Seguridad (armado, rampa, failsafe, sobrecorriente, voltaje bajo, falla de sensor), barrido, cálculos, grabación CSV y API web en JSON \\ \hline
+\texttt{bme280.c/\allowbreak{}.h} & Fórmulas de compensación de Bosch para temperatura, humedad y presión \\ \hline
+\texttt{CMakeLists.txt} & Registra la carpeta como componente de ESP-IDF \\ \hline
+\end{tabularx}\end{center}
+
+Después de editar cualquier archivo aquí:
+\begin{lstlisting}
+python 05_codigo_fuente_y_pruebas/build.py
+python 01_firmware_ESP32/sitl/correr_sitl.py
+\end{lstlisting}
+\subsection{Proyecto ESP-IDF (\texttt{01\_firmware\_ESP32/\allowbreak{}esp-idf/\allowbreak{}})}
+
+
+Firmware para ESP-IDF v6.1, target \texttt{esp32s3}. El código propio está en \texttt{main/\allowbreak{}}; el núcleo se toma de \texttt{../\allowbreak{}comun/\allowbreak{}} como componente.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Uso \\ \hline
+\texttt{CMakeLists.txt} & Proyecto; agrega \texttt{../\allowbreak{}comun} como componente \\ \hline
+\texttt{sdkconfig.defaults} & Ajustes base: tick de 1 ms, flash de 4 MB, particiones propias, cabeceras HTTP de 1024 B \\ \hline
+\texttt{partitions.csv} & NVS 24 KB, aplicación 1.5 MB, SPIFFS 2.4 MB para los CSV \\ \hline
+\texttt{sdkconfig}, \texttt{sdkconfig.old} & Generados por \texttt{idf.py}; no se editan a mano \\ \hline
+\texttt{sdkconfig.wokwi}, \texttt{compilar\_wokwi.ps1}, \texttt{wokwi.toml}, \texttt{diagram.json} & Variante para Wokwi; \textbf{ya no se usa} (la validación se hace con el SITL) \\ \hline
+\end{tabularx}\end{center}
+
+Compilar y cargar:
+\begin{lstlisting}
+idf.py set-target esp32s3
+idf.py build
+idf.py -p COMx flash monitor
+\end{lstlisting}
+\subsection{Código ESP-IDF (\texttt{main}) (\texttt{01\_firmware\_ESP32/\allowbreak{}esp-idf/\allowbreak{}main/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Qué hace \\ \hline
+\texttt{main.c} & Arranque y tarea de control cada 1 ms: sensores $\rightarrow$ \texttt{banco\_paso()} $\rightarrow$ PWM del ESC (50 Hz, 14 bits) \\ \hline
+\texttt{sensores.c/\allowbreak{}.h} & HX711 por pines, ADC1 calibrado (divisor y ACS758), BME280 con \texttt{i2c\_master} e interrupción del TCRT5000 \\ \hline
+\texttt{almacen.c/\allowbreak{}.h} & CSV en SPIFFS y calibración en NVS, con las mismas claves que Arduino \\ \hline
+\texttt{red\_web.c/\allowbreak{}.h} & Punto de acceso WiFi y \texttt{esp\_http\_server}; cada petición pasa a \texttt{banco\_http()} \\ \hline
+\texttt{pagina.html} & Copia de la página, incrustada en el binario; la genera \texttt{build.py} \\ \hline
+\texttt{Kconfig.projbuild} & Opción del modo Wokwi (desactivada) \\ \hline
+\texttt{CMakeLists.txt} & Fuentes, página incrustada y componentes de ESP-IDF que se usan \\ \hline
+\end{tabularx}\end{center}
+
+La tarea de control y el servidor web comparten los datos del banco protegidos con un mutex.
+\subsection{Ensamble final para imprimir (\texttt{03\_diseno\_3D/\allowbreak{}ensamble\_final/\allowbreak{}})}
+
+
+\texttt{Ensamble Banco.SLDASM} es el diseño que se va a imprimir. Ábrelo siempre desde esta carpeta para que SolidWorks encuentre sus piezas.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Descripción \\ \hline
+\texttt{Ensamble Banco.SLDASM} & Ensamble: 15 componentes, 22 relaciones de posición, 0 interferencias \\ \hline
+\texttt{Base.SLDPRT} & Base perforada de 220 $\times$ 220 mm \\ \hline
+\texttt{Part31.SLDPRT} & Soporte de la celda de empuje \\ \hline
+\texttt{Celda de Carga.SLDPRT} & Celda de carga (se usa 3 veces: empuje y 2 de torque) \\ \hline
+\texttt{Part52.SLDPRT} & Bloque sobre la celda de empuje que sujeta las celdas de torque \\ \hline
+\texttt{Base MAESP32.SLDPRT} & Soporte superior montado en la torre \\ \hline
+\end{tabularx}\end{center}
+
+Además hay 8 piezas virtuales guardadas dentro del ensamble (placa del motor, bloque del motor, torre, su base y 4 patas).
+
+Datos medidos: brazo de torque de \textbf{22.7 mm} (ya aplicado al firmware) y eje del motor a \textasciitilde{}105 mm sobre la base. Antes de imprimir revisa la holgura de la hélice y mide las celdas reales (ver \texttt{../\allowbreak{}LEEME.md}).
+\subsection{Fuentes de los modelos 3D (\texttt{03\_diseno\_3D/\allowbreak{}fuente/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Qué hace \\ \hline
+\texttt{banco\_cad.py} & Modelo paramétrico del diseño v3 en CadQuery (cambia \texttt{P[...]} para modificar medidas) \\ \hline
+\texttt{export.py} & Exporta las piezas v3 a \texttt{../\allowbreak{}stl/\allowbreak{}} y \texttt{../\allowbreak{}step/\allowbreak{}} \\ \hline
+\texttt{interf2.py} & Revisa choques entre piezas v3 y zonas libres de las celdas \\ \hline
+\texttt{sw\_prototipo.py} & Genera en SolidWorks 2026 el prototipo conceptual v4 (\texttt{../\allowbreak{}solidworks\_v4\_prototipo/\allowbreak{}}) \\ \hline
+\end{tabularx}\end{center}
+
+\texttt{banco\_cad.py}, \texttt{export.py} e \texttt{interf2.py} necesitan CadQuery, que no está instalado en esta PC, y \texttt{export.py} todavía apunta a rutas de otra máquina (\texttt{/\allowbreak{}mnt/\allowbreak{}user-data/\allowbreak{}...}). \texttt{sw\_prototipo.py} necesita SolidWorks y \texttt{pywin32}.
+\subsection{Imágenes del diseño (\texttt{03\_diseno\_3D/\allowbreak{}imagenes/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Contenido \\ \hline
+\texttt{ensamble\_final\_iso.png} & Ensamble final para imprimir, vista isométrica (exportada desde SolidWorks) \\ \hline
+\texttt{ensamble\_iso.png}, \texttt{ensamble\_iso2.png} & Diseño v3, vistas isométricas \\ \hline
+\texttt{ensamble\_lateral.png}, \texttt{ensamble\_superior.png} & Diseño v3, vistas lateral y superior \\ \hline
+\texttt{hoja\_de\_piezas.png} & Piezas del diseño v3 \\ \hline
+\end{tabularx}\end{center}
+
+El reporte usa \texttt{ensamble\_final\_iso.png} en la portada y en la sección de mecánica.
+\subsection{Impresión del ensamble final (\texttt{03\_diseno\_3D/\allowbreak{}impresion/\allowbreak{}})}
+
+
+Impresora \textbf{Elegoo Neptune 4 Pro} (boquilla de 0.4 mm), filamento \textbf{Elegoo PLA Matte}, software \textbf{ElegooSlicer 1.5.3.5}.
+
+Los STL de estas carpetas ya están \textbf{girados a su mejor orientación} (cara plana grande abajo, el menor voladizo posible) y apoyados en Z = 0. Al importarlos, \textbf{no los vuelvas a girar}.
+
+\subsubsection{Placas}
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Placa & Piezas & Por qué juntas \\ \hline
+\texttt{placa1\_estructura/\allowbreak{}} & BaseCeldaV, Base1CeldasH, Base2CeldasH & Son las que cargan las celdas: necesitan rigidez (más paredes y relleno). Alturas parecidas (33--45 mm) \\ \hline
+\texttt{placa2\_piezas\_chicas/\allowbreak{}} & Cubierta Sensor, Cubierta 2 Sensor, Tapa Sensor, 4 $\times$ Patas Pbase & Piezas pequeñas que se ven mejor con capa fina. Si algo falla, no se pierde la placa grande \\ \hline
+\end{tabularx}\end{center}
+
+\subsubsection{Ajustes en ElegooSlicer}
+
+Impresora: \textbf{Elegoo Neptune 4 Pro 0.4 nozzle} $\cdot$ Filamento: \textbf{Elegoo PLA Matte @EN4 Series}.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|X|}\hline
+\rowcolor{gray!15}Ajuste & Placa 1 (estructura) & Placa 2 (piezas chicas) \\ \hline
+Perfil base & 0.20mm Standard @Elegoo N4Pro & 0.20mm Standard @Elegoo N4Pro \\ \hline
+Altura de capa & 0.20 mm & \textbf{0.16 mm} \\ \hline
+Paredes (perímetros) & \textbf{4} & 3 \\ \hline
+Capas superiores / inferiores & 5 / 4 & 6 / 5 \\ \hline
+Relleno & \textbf{40 \% gyroid} & 30 \% gyroid \\ \hline
+Soportes & Árbol (automático), umbral 45° & Árbol (automático), umbral 45° \\ \hline
+Borde (brim) & Automático & Automático \\ \hline
+\end{tabularx}\end{center}
+
+Después de laminar, revisa la vista previa. Si los soportes caen \textbf{dentro de agujeros pequeños para tornillos}, quítalos con el pincel de bloqueo de soportes: esos agujeros se imprimen bien como puentes.
+
+\subsubsection{Pasos}
+
+\begin{enumerate}
+\item Abre ElegooSlicer y elige la impresora y el filamento indicados arriba.
+\item \textbf{Placa 1:} arrastra los 3 STL de \texttt{placa1\_estructura/\allowbreak{}}, presiona \textbf{Organizar} (A), aplica los ajustes de la tabla y lamina.
+\item Agrega una placa nueva (o un proyecto nuevo) con los 7 STL de \texttt{placa2\_piezas\_chicas/\allowbreak{}} y sus ajustes.
+\item Guarda el proyecto \texttt{.3mf} en esta carpeta y exporta el G-code de cada placa.
+\item Antes de imprimir, limpia la cama PEI con alcohol isopropílico.
+\end{enumerate}
+
+\subsubsection{Antes de imprimir las celdas}
+
+Las celdas modeladas miden 75 $\times$ 12.6 $\times$ 12.6 mm, y las TAL220 de 5 y 10 kg suelen medir 80 $\times$ 12.7 $\times$ 12.7 mm. Mide las tuyas con calibrador: si no coinciden, los agujeros de las bases no van a alinear.
+\subsection{Prototipo conceptual v4 (SolidWorks) (\texttt{03\_diseno\_3D/\allowbreak{}solidworks\_v4\_prototipo/\allowbreak{}})}
+
+
+Propuesta de dos etapas flotantes generada con \texttt{../\allowbreak{}fuente/\allowbreak{}sw\_prototipo.py}. Es \textbf{geometría simple para evaluar el concepto}, no el diseño que se imprime (ese está en \texttt{../\allowbreak{}ensamble\_final/\allowbreak{}}).
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Contenido \\ \hline
+\texttt{01\_base} … \texttt{16\_helice\_8in\_envolvente} (\texttt{.SLDPRT}) & 16 piezas: base, flexiones, carro, celdas, eje y brazo de torque, motor y envolvente de hélice \\ \hline
+\texttt{banco\_v4\_prototipo.SLDASM} & Ensamble de 20 componentes colocados por coordenadas, sin relaciones de posición \\ \hline
+\texttt{banco\_v4\_prototipo.STEP} & Exportación neutra \\ \hline
+\texttt{banco\_v4\_prototipo\_iso.png} & Captura (sale recortada; usar el modelo) \\ \hline
+\end{tabularx}\end{center}
+\subsection{Piezas v3 en STEP (\texttt{03\_diseno\_3D/\allowbreak{}step/\allowbreak{}})}
+
+
+Las 12 piezas del diseño v3 en formato STEP, para abrir en SolidWorks u otro CAD. Se generaron con \texttt{../\allowbreak{}fuente/\allowbreak{}export.py}.
+
+\texttt{01\_base}, \texttt{02\_torre\_empuje}, \texttt{03\_bloque\_torque}, \texttt{04\_placa\_motor}, \texttt{05\_tope\_frontal}, \texttt{06\_tope\_torque\_A}, \texttt{07\_tope\_torque\_B}, \texttt{08\_soporte\_rpm}, \texttt{09\_charola\_electronica}, \texttt{10\_pie\_mampara\_A}, \texttt{11\_polea\_calibracion}, \texttt{12\_barra\_calibracion}.
+
+El ensamble v3 completo está en \texttt{../\allowbreak{}ensamble\_banco\_v3.step}. Material, orientación y relleno de impresión: tabla en \texttt{../\allowbreak{}LEEME.md}.
+\subsection{Piezas v3 en STL (\texttt{03\_diseno\_3D/\allowbreak{}stl/\allowbreak{}})}
+
+
+Las mismas 12 piezas del diseño v3 que \texttt{../\allowbreak{}step/\allowbreak{}}, en STL para el rebanador (Cura, PrusaSlicer, etc.).
+
+Antes de imprimir revisa la tabla de material, orientación y relleno en \texttt{../\allowbreak{}LEEME.md}. La base (220 $\times$ 230 mm) no cabe en camas menores de 235 mm; en ese caso hazla de MDF, triplay o aluminio.
+
+Nota: el diseño que se va a imprimir es \texttt{../\allowbreak{}ensamble\_final/\allowbreak{}}; estos STL son del diseño v3.
+\subsection{Capturas de la página (\texttt{05\_codigo\_fuente\_y\_pruebas/\allowbreak{}capturas\_pagina/\allowbreak{}})}
+
+
+Capturas tomadas con \texttt{../\allowbreak{}shot.py} sobre la página con la placa simulada (\texttt{mock.js}).
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Vista \\ \hline
+\texttt{desk\_panel.png} & Panel en escritorio \\ \hline
+\texttt{mob\_panel.png} & Panel en celular \\ \hline
+\texttt{desk\_calib.png} & Calibración y ajustes \\ \hline
+\texttt{desk\_arch.png} & Archivos \\ \hline
+\texttt{desk\_sw\_mid.png}, \texttt{desk\_sw\_end.png} & Barrido en curso y terminado \\ \hline
+\end{tabularx}\end{center}
+
+Son de una versión anterior de la página: no muestran las tarjetas ni las gráficas de ambiente. \texttt{shot.py} necesita Playwright para volver a tomarlas.
+\subsection{Página web v1 (\texttt{06\_versiones\_anteriores/\allowbreak{}html\_v1/\allowbreak{}})}
+
+
+Primera versión de la página de control.
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Contenido \\ \hline
+\texttt{banco\_pagina.html} & Página que servía la ESP32 \\ \hline
+\texttt{banco\_pagina\_demo.html} & La misma página con datos simulados \\ \hline
+\end{tabularx}\end{center}
+
+Usaba el INA226 y una interfaz más simple. Se reemplazó por \texttt{05\_codigo\_fuente\_y\_pruebas/\allowbreak{}pagina.html}.
+\subsection{Firmware v0 (puerto serie) (\texttt{06\_versiones\_anteriores/\allowbreak{}v0\_serial/\allowbreak{}})}
+
+
+\texttt{banco\_motores.ino}: primera versión. Sin WiFi: se controlaba con comandos por el monitor serie (115200):
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Comando & Acción \\ \hline
+\texttt{t <0-100>} & Throttle en \% \\ \hline
+\texttt{x} & Paro \\ \hline
+\texttt{z} & Tara de las 3 celdas \\ \hline
+\texttt{cal <ch> <g>} & Calibra una celda con una masa conocida \\ \hline
+\texttt{ina <0|\allowbreak{}1>} & Cambia el INA226 activo \\ \hline
+\end{tabularx}\end{center}
+\subsection{Firmware v1 (web) (\texttt{06\_versiones\_anteriores/\allowbreak{}v1\_web/\allowbreak{}})}
+
+
+\texttt{banco\_motores\_web.ino}: primera versión con red WiFi propia, página web y grabación CSV en la flash. Ya tenía paro y failsafe, y medía con INA226. Se reemplazó por v2.
+\subsection{Firmware v2 (monolítico) (\texttt{06\_versiones\_anteriores/\allowbreak{}v2\_monolitico/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Contenido \\ \hline
+\texttt{banco\_motores\_v2.ino} & Todo el firmware en un solo archivo de 1698 líneas, con la página incluida \\ \hline
+\texttt{firmware.tpl} & Plantilla de la que se generaba el \texttt{.ino} \\ \hline
+\end{tabularx}\end{center}
+
+Se reemplazó por la v3 modular; los motivos están en \texttt{../\allowbreak{}LEEME.md}.
+\subsection{Reporte de estadías (\texttt{reporte/\allowbreak{}})}
+
+
+\begin{center}\small\begin{tabularx}{\linewidth}{|X|X|}\hline
+\rowcolor{gray!15}Archivo & Uso \\ \hline
+\texttt{reporte\_estadias.tex} & Documento principal: portada, introducción, instrumentación, conclusiones y las secciones generadas \\ \hline
+\texttt{generar\_reporte.py} & Convierte los LEEME de todas las carpetas a LaTeX y compila el PDF \\ \hline
+\texttt{secciones/\allowbreak{}} & Secciones \texttt{.tex} generadas; no se editan a mano \\ \hline
+\texttt{logo\_unaq.png} & Logo de la portada \\ \hline
+\texttt{reporte\_estadias.pdf} & Reporte compilado \\ \hline
+\texttt{reporte\_estadias.log} & Registro de la última compilación \\ \hline
+\end{tabularx}\end{center}
+
+Cada vez que cambies un \texttt{.md}:
+\begin{lstlisting}
+python reporte/generar_reporte.py --pdf
+\end{lstlisting}
+Requiere \texttt{pdflatex} (MiKTeX).
+\subsection{Secciones generadas del reporte (\texttt{reporte/\allowbreak{}secciones/\allowbreak{}})}
+
+
+Archivos \texttt{.tex} creados por \texttt{../\allowbreak{}generar\_reporte.py} a partir de los \texttt{LEEME.md} y de \texttt{PROGRESO.md}. \textbf{No los edites:} se sobrescriben cada vez que se genera el reporte. Edita el \texttt{.md} correspondiente.
+
+\texttt{09\_anexo\_carpetas.tex} reúne los LEEME de todas las subcarpetas como anexo.

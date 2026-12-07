@@ -202,6 +202,7 @@ details.lg2 summary{cursor:pointer;color:var(--mu)}
     <div class="tile"><div class="l">Empuje normalizado</div><div class="v"><span id="aE">–</span><small>N</small></div></div>
   </div>
   <div class="hint" id="avisoLim" style="margin-bottom:14px;display:none"></div>
+  <div class="hint" id="diagAdc" style="margin-bottom:14px"></div>
 
   <div class="card">
     <h2>Gráficas en tiempo real
@@ -224,6 +225,7 @@ details.lg2 summary{cursor:pointer;color:var(--mu)}
       <span class="hint" id="recInfo">0 muestras</span>
     </div>
     <div class="hint" style="margin-top:8px">Se guarda en la placa a 20 muestras por segundo, aunque se cierre la página. Descárgala desde la pestaña Archivos. Para tarar, el motor debe estar detenido.</div>
+  </div>
   </div>
 </section>
 
@@ -296,7 +298,7 @@ details.lg2 summary{cursor:pointer;color:var(--mu)}
   <div class="card">
     <h2>Ajustes del banco</h2>
     <div class="form">
-      <label class="f">Brazo de torque (cm)<input class="in" type="number" id="cBrazo" step="0.1" min="0.1" max="200"></label>
+      <label class="f">Brazo de torque (cm)<input class="in" type="number" id="cBrazo" step="0.01" min="0.1" max="200"></label>
       <label class="f">Pulsos por vuelta (RPM)<input class="in" type="number" id="cPpr" step="1" min="1" max="64"></label>
       <label class="f">Ajuste de voltaje (k)<input class="in" type="number" id="cKv" step="0.001" min="0.5" max="1.5"></label>
       <label class="f">Ajuste de corriente (k)<input class="in" type="number" id="cKi" step="0.001" min="0.5" max="1.5"></label>
@@ -305,12 +307,22 @@ details.lg2 summary{cursor:pointer;color:var(--mu)}
     </div>
     <div class="row" style="margin-top:12px">
       <label class="sw"><input type="checkbox" id="cInv"> Invertir el signo del torque</label>
+      <label class="sw"><input type="checkbox" id="cSinI"> Sin sensor de corriente (solo pruebas sin hélice: no hay límite de sobrecorriente)</label>
     </div>
     <div class="row" style="margin-top:12px">
       <button class="btn pri" id="btnCfg">Guardar ajustes</button>
     </div>
     <div class="hint" style="margin-top:8px">Torque = (Torque A − Torque B) × g × brazo. El brazo es la distancia del eje del motor a cada celda de torque. Si la corriente supera el máximo, o el voltaje baja del mínimo, la placa detiene el motor y lo desarma (0 desactiva el límite).</div>
   </div>
+  <div class="card">
+    <h2>ESC: revisión del PWM y calibración del rango</h2>
+    <div class="hint" id="pwmInfo">Pulso enviado: – · medido en el pin: –</div>
+    <div class="hint" style="margin-top:8px"><b>Calibración (sin hélice):</b> 1) Desconecta la batería del ESC. 2) Presiona «Pulso máximo» y conecta la batería: el ESC hace tonos de máximo. 3) Presiona «Pulso mínimo»: el ESC confirma con tonos. 4) Presiona «Terminar». Si la página se cierra, la calibración se cancela sola.</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="btnEscMax">1 · Pulso máximo</button>
+      <button class="btn" id="btnEscMin">2 · Pulso mínimo</button>
+      <button class="btn pri" id="btnEscFin">3 · Terminar</button>
+    </div>
 </section>
 
 <!-- ================= ARCHIVOS ================= -->
@@ -382,7 +394,7 @@ details.lg2 summary{cursor:pointer;color:var(--mu)}
     const o = {
       c1: emp / G + jit() * 0.002, c2: half, c3: -half, empuje: emp, torque: tq * (M.inv ? -1 : 1), rpm, v: V, i: I, pe, pm,
       ef: pe > 1 ? pm / pe * 100 : 0, gw: pe > 1 ? emp / G * 1000 / pe : 0, thr: M.thr, thrCmd: M.thrCmd, thr_max: THR_MAX,
-      amb: true, temp: 24.5, hum: 45, pres: 81500, rho: 0.951, emp_norm: 0, r1: true, r2: true, r3: Math.random() > 0.02, adc: true, armado: M.armado, streaming: M.rec, muestras: M.muestras,
+      amb: true, temp: 24.5, hum: 45, pres: 81500, rho: 0.951, emp_norm: 0, r1: true, r2: true, r3: Math.random() > 0.02, adc: true, v_ok: true, i_ok: true, sin_i: false, mv_v: 2075, mv_i: 1652, cero_i: 1650, esc_cal: 0, esc_us: 1000, pwm_alto: 1000, pwm_per: 20000, armado: M.armado, streaming: M.rec, muestras: M.muestras,
       sw: !!M.sw, swThr: M.sw ? M.sw.cur : 0, swN: M.sw ? M.sw.idx + 1 : 0, swTot: M.sw ? M.sw.tot : 0,
       swPct: M.sw ? Math.min(100, (M.sw.idx + Math.min(1, (Date.now() - M.sw.t0) / (M.sw.dwell * 1000))) / M.sw.tot * 100) : 0,
       aviso: M.aviso
@@ -717,6 +729,11 @@ function setConn(ok) {
   else { log('Conexión establecida.'); loadEstado(); }
 }
 function onData(d) {
+  // lectura de V/I inválida: no mostrar el último valor como si fuera vigente
+  if (!d.v_ok) d.v = null;
+  if (!d.i_ok) ['i', 'pe', 'ef', 'gw'].forEach(k => { d[k] = null; });
+  $('diagAdc').textContent = 'Diagnóstico ADC: pin voltaje ' + f(d.mv_v, 0) + ' mV (≈2100 con 4S lleno) · pin ACS758 ' + f(d.mv_i, 0) + ' mV (≈1650 en reposo) · cero aprendido ' + (d.cero_i ? f(d.cero_i, 0) + ' mV' : 'ninguno');
+  $('pwmInfo').textContent = 'Pulso enviado: ' + f(d.esc_us, 0) + ' µs · medido en el pin: ' + (d.pwm_per ? f(d.pwm_alto, 0) + ' µs cada ' + f(d.pwm_per / 1000, 1) + ' ms' : 'sin medición') + (d.esc_cal ? ' · CALIBRANDO ESC (paso ' + d.esc_cal + ')' : '');
   S.mon = d; S.thrMax = d.thr_max || S.thrMax;
   const now = performance.now() / 1000;
   S.hist.push({t:now, emp:d.empuje, tq:d.torque, rpm:d.rpm, v:d.v, i:d.i, pe:d.pe, pm:d.pm, ef:d.ef, gw:d.gw,
@@ -746,10 +763,10 @@ function onData(d) {
   S.armado = !!d.armado; S.sw = !!d.sw;
   setChip('chArm', S.armado ? 'warn' : '', S.armado ? 'ARMADO' : 'Desarmado');
   [['aT', d.temp, 1], ['aH', d.hum, 0], ['aP', d.pres / 100, 1], ['aR', d.rho, 3], ['aE', d.emp_norm, 2]].forEach(a => { $(a[0]).textContent = d.amb ? f(a[1], a[2]) : '–'; });
-  const lim = S.est ? [!S.est.imax && 'corriente máxima', !S.est.vmin && 'voltaje mínimo'].filter(Boolean) : [];
+  const lim = S.est ? [d.sin_i ? 'SIN SENSOR DE CORRIENTE: no hay límite de sobrecorriente, úsalo solo sin hélice' : (!S.est.imax && 'corriente máxima'), !S.est.vmin && 'voltaje mínimo'].filter(Boolean) : [];
   $('avisoLim').style.display = lim.length ? '' : 'none';
   $('avisoLim').textContent = lim.length ? 'Sin límite configurado: ' + lim.join(' y ') + '. Ajústalo antes de armar.' : '';
-  setChip('chIna', d.adc ? 'ok' : 'bad', d.adc ? 'V/I OK' : 'Revisa ACS758');
+  setChip('chIna', d.adc ? (d.sin_i ? 'warn' : 'ok') : 'bad', d.adc ? (d.sin_i ? 'V OK · sin sensor de I' : 'V/I OK') : (d.v_ok ? 'Revisa corriente' : (d.i_ok ? 'Revisa voltaje' : 'Revisa V/I')));
   setChip('chRec', d.streaming ? 'bad live' : '', d.streaming ? 'Grabando' : 'Sin grabar');
   $('chSw').style.display = S.sw ? '' : 'none';
   if (S.sw) setChip('chSw', 'warn live', 'Barrido ' + f(d.swPct, 0) + ' %');
@@ -931,7 +948,7 @@ async function loadEstado() {
     const d = await api('/estado'); S.est = d;
     [d.f1, d.f2, d.f3].forEach((v, i) => $('cf' + i).textContent = 'Factor: ' + f(v, 2));
     if (!S.cfgListo || !$('tab-calib').classList.contains('on')) {
-      $('cBrazo').value = d.brazo; $('cPpr').value = d.ppr; $('cImax').value = d.imax; $('cVmin').value = d.vmin; $('cInv').checked = !!d.inv;
+      $('cBrazo').value = d.brazo; $('cPpr').value = d.ppr; $('cImax').value = d.imax; $('cVmin').value = d.vmin; $('cInv').checked = !!d.inv; $('cSinI').checked = !!d.sin_i;
       $('cKv').value = d.kv; $('cKi').value = d.ki; S.cfgListo = true;
     }
     thr.max = d.thr_max; S.thrMax = d.thr_max; buildTicks(); paintSlider();
@@ -948,8 +965,11 @@ $('files').addEventListener('click', async e => {
   if (b.dataset.dl) location.href = '/descargar?f=' + b.dataset.dl;
   if (b.dataset.rm && confirm('¿Borrar este archivo de la placa? No se puede deshacer.')) { await cmd('op=borrar&f=' + b.dataset.rm); loadEstado(); }
 });
+$('btnEscMax').onclick = () => { if (confirm('¿La hélice está QUITADA y la batería del ESC desconectada?')) cmd('op=esc_cal&paso=max'); };
+$('btnEscMin').onclick = () => cmd('op=esc_cal&paso=min');
+$('btnEscFin').onclick = () => cmd('op=esc_cal&paso=fin');
 $('btnCfg').onclick = async () => {
-  const u = '/config?brazo=' + $('cBrazo').value + '&ppr=' + $('cPpr').value + '&kv=' + $('cKv').value + '&ki=' + $('cKi').value + '&imax=' + $('cImax').value + '&vmin=' + $('cVmin').value + '&inv=' + ($('cInv').checked ? 1 : 0);
+  const u = '/config?brazo=' + $('cBrazo').value + '&ppr=' + $('cPpr').value + '&kv=' + $('cKv').value + '&ki=' + $('cKi').value + '&imax=' + $('cImax').value + '&vmin=' + $('cVmin').value + '&inv=' + ($('cInv').checked ? 1 : 0) + '&sin_i=' + ($('cSinI').checked ? 1 : 0);
   try { const d = await api(u); toast(d.mensaje, d.ok ? 'ok' : 'warn'); loadEstado(); } catch (e) { toast('Sin respuesta de la placa.', 'err'); }
 };
 

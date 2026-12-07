@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 Banco de pruebas de motor (SP-275 con ECU UniCal) con medición de empuje por celdas de carga y ESP32-S3.
@@ -25,7 +25,15 @@ Banco de pruebas de motor (SP-275 con ECU UniCal) con medición de empuje por ce
 | `05_Software/UniCal` | Instalador del software UniCal |
 | `06_PCB/v1_original_EasyEDA` | Gerbers de la PCB original (solo de referencia; sus pines no coinciden con el firmware) |
 | `06_PCB/v2_optimizada` | PCB rediseñada en KiCad 10, importable en Altium: esquemático, placa ruteada, Gerbers, BOM y renders. Ver su `LEEME.md` |
+| `07_Pendulo_Bifilar_SRA` | Prueba de péndulo bifilar del SRA (13-nov-2026): videos de frente y de abajo (`P1`–`P4`), pesos y croquis en `datos/`, análisis en `analisis/pendulo_bifilar.py` y reporte LaTeX en `reporte/`. Resultado: I<sub>zz</sub> = 271.0 ± 4.4 kg·m² (T = 2.001 ± 0.005 s, m = 166.95 kg) |
 
 ## Abrir el firmware en VS Code
 
 Abrir `Banco_de_Pruebas_FAM.code-workspace` (o directamente la carpeta `05_Software/firmware_esp32s3_idf`). La extensión ESP-IDF (v6.1, objetivo esp32s3) queda lista para Build, Flash y Monitor desde la barra inferior. Las carpetas `build*` son generadas: si se mueve el proyecto de lugar, borrarlas y recompilar.
+
+## Estado (27 de noviembre de 2026)
+
+- Pruebas de motor del 11 al 18 de septiembre terminadas; los datos existentes son definitivos (empuje máximo de 294.5 N con la hélice 34x12 en *pull*).
+- Firmware ESP-IDF: 42 de 42 comprobaciones en simulación (Wokwi); sin prueba en el banco real.
+- PCB v2 (KiCad 10): diseñada, con ERC y DRC en 0 errores y cotizada; **no hay registro de fabricación** ni de calibración con masas patrón ni de pruebas de motor con el sistema nuevo.
+- Péndulo bifilar del SRA (`07_Pendulo_Bifilar_SRA`): terminado y documentado; la masa (166.95 kg) viene de la hoja de pesos y no se verificó pesando la aeronave completa.

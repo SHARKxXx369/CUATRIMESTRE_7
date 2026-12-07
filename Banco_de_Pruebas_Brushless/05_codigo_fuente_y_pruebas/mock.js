@@ -49,7 +49,7 @@
     const o = {
       c1: emp / G + jit() * 0.002, c2: half, c3: -half, empuje: emp, torque: tq * (M.inv ? -1 : 1), rpm, v: V, i: I, pe, pm,
       ef: pe > 1 ? pm / pe * 100 : 0, gw: pe > 1 ? emp / G * 1000 / pe : 0, thr: M.thr, thrCmd: M.thrCmd, thr_max: THR_MAX,
-      amb: true, temp: 24.5, hum: 45, pres: 81500, rho: 0.951, emp_norm: 0, r1: true, r2: true, r3: Math.random() > 0.02, adc: true, armado: M.armado, streaming: M.rec, muestras: M.muestras,
+      amb: true, temp: 24.5, hum: 45, pres: 81500, rho: 0.951, emp_norm: 0, r1: true, r2: true, r3: Math.random() > 0.02, adc: true, v_ok: true, i_ok: true, sin_i: false, mv_v: 2075, mv_i: 1652, cero_i: 1650, esc_cal: 0, esc_us: 1000, pwm_alto: 1000, pwm_per: 20000, armado: M.armado, streaming: M.rec, muestras: M.muestras,
       sw: !!M.sw, swThr: M.sw ? M.sw.cur : 0, swN: M.sw ? M.sw.idx + 1 : 0, swTot: M.sw ? M.sw.tot : 0,
       swPct: M.sw ? Math.min(100, (M.sw.idx + Math.min(1, (Date.now() - M.sw.t0) / (M.sw.dwell * 1000))) / M.sw.tot * 100) : 0,
       aviso: M.aviso

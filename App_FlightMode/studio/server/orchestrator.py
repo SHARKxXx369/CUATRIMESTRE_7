@@ -15,6 +15,23 @@ STARTUP_GRACE_S = 3.0
 CLEANUP_TIMEOUT_S = 20.0
 
 
+class PortBusy(RuntimeError):
+    """El dispositivo serie de la terminal ya lo tiene abierto otro proceso."""
+
+
+def check_port_free(prof: dict, term: dict) -> None:
+    """Un segundo MicroXRCEAgent en el mismo UART no recibe nada y no da un error claro."""
+    dev = prof["vars"].get("serial_dev")
+    if not dev or dev not in term.get("cmd", ""):
+        return
+    from .diagnostics import port_holders
+    foreign = [h for h in port_holders(Path(dev)) if not h["app"]]
+    if foreign:
+        raise PortBusy(f"{dev} ya está abierto por otro proceso: " +
+                       "; ".join(f"PID {h['pid']} ({h['cmd']})" for h in foreign) +
+                       f". Ciérralo (kill {' '.join(str(h['pid']) for h in foreign)}) y vuelve a iniciar.")
+
+
 def run_cleanup(term: dict) -> None:
     """Ejecuta los comandos `cleanup` de la terminal (antes de iniciar y después de detener)."""
     for cmd in term.get("cleanup") or []:
@@ -30,6 +47,7 @@ class Orchestrator:
         self.ready: set[str] = set()
         self.waiting: set[str] = set()
         self.tasks: dict[str, asyncio.Task] = {}
+        self.blocked: dict[str, str] = {}   # sesión → motivo por el que no se pudo iniciar
         # el estado se consulta desde hilos (un sondeo por navegador): la detección de
         # 'lista' y el envío de on_ready deben ocurrir una sola vez
         self._lock = threading.Lock()
@@ -86,7 +104,7 @@ class Orchestrator:
                 "ready": t.get("ready"),
                 "on_ready": t.get("on_ready") or [],
                 "status": self.terminal_status(t),
-                "alert": self.last_alert(t),
+                "alert": self.blocked.get(t["session"]) or self.last_alert(t),
             }
             for t in prof["terminals"]
         ]
@@ -101,6 +119,12 @@ class Orchestrator:
         s = term["session"]
         if tmux.exists(s):
             return
+        self.blocked.pop(s, None)
+        try:
+            check_port_free(prof, term)
+        except PortBusy as e:
+            self.blocked[s] = str(e)
+            raise
         cwd = str(expand(prof["vars"].get("workspace", "~")))
         if not Path(cwd).is_dir():
             cwd = str(Path.home())
@@ -113,6 +137,7 @@ class Orchestrator:
 
     async def stop_terminal(self, term: dict) -> None:
         s = term["session"]
+        self.blocked.pop(s, None)
         self.waiting.discard(s)
         self.ready.discard(s)
         await asyncio.to_thread(tmux.stop, s)
@@ -140,7 +165,10 @@ class Orchestrator:
                     states = [await asyncio.to_thread(self.terminal_status, terms[d]) for d in t["depends_on"]]
                     if all(st in ("ready", "running") for st in states):
                         self.waiting.discard(t["session"])
-                        await asyncio.to_thread(self.start_terminal, prof, t)
+                        try:
+                            await asyncio.to_thread(self.start_terminal, prof, t)
+                        except PortBusy:
+                            pass   # queda en self.blocked y se muestra como alerta; las dependientes no arrancan
                         pending.remove(t)
                         progressed = True
                     elif any(st in ("stopped", "idle") for st in states):

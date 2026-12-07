@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <functional>
 #include <limits>
 #include <string>
@@ -439,6 +440,12 @@ void StepTestMode::declareParameters()
     node_.declare_parameter<double>("heading_timeout_s", p_.heading_timeout_s);
     node_.declare_parameter<double>("vehicle_status_timeout_s", p_.vehicle_status_timeout_s);
 
+    // Envolvente de vuelo
+    node_.declare_parameter<double>("envelope_min_airspeed_mps", p_.envelope_min_airspeed_mps);
+    node_.declare_parameter<double>("envelope_max_roll_deg", p_.envelope_max_roll_deg);
+    node_.declare_parameter<double>("envelope_max_pitch_deg", p_.envelope_max_pitch_deg);
+    node_.declare_parameter<double>("envelope_violation_time_s", p_.envelope_violation_time_s);
+
     node_.declare_parameter<double>("hold_retry_period_s", p_.hold_retry_period_s);
     node_.declare_parameter<double>("hold_transition_timeout_s", p_.hold_transition_timeout_s);
 
@@ -511,6 +518,11 @@ void StepTestMode::loadParameters()
     p_.attitude_timeout_s = node_.get_parameter("attitude_timeout_s").as_double();
     p_.heading_timeout_s = node_.get_parameter("heading_timeout_s").as_double();
     p_.vehicle_status_timeout_s = node_.get_parameter("vehicle_status_timeout_s").as_double();
+
+    p_.envelope_min_airspeed_mps = node_.get_parameter("envelope_min_airspeed_mps").as_double();
+    p_.envelope_max_roll_deg = node_.get_parameter("envelope_max_roll_deg").as_double();
+    p_.envelope_max_pitch_deg = node_.get_parameter("envelope_max_pitch_deg").as_double();
+    p_.envelope_violation_time_s = node_.get_parameter("envelope_violation_time_s").as_double();
 
     // Parametros de verificación de cambio de modo
     p_.hold_retry_period_s = node_.get_parameter("hold_retry_period_s").as_double();
@@ -1101,6 +1113,44 @@ void StepTestMode::abortTest(
     last_hold_request_px4_us_ = px4_time_us_;
 }
 
+bool StepTestMode::envelopeViolated(std::string& reason)
+{
+    constexpr double kRadToDeg = 57.29577951308232;
+    const double roll_deg = std::abs(static_cast<double>(last_roll_rad_)) * kRadToDeg;
+    const double pitch_deg = std::abs(static_cast<double>(last_pitch_rad_)) * kRadToDeg;
+    char buf[128];
+    std::string why;
+    if (p_.envelope_min_airspeed_mps > 0.0 && last_airspeed_mps_ < p_.envelope_min_airspeed_mps) {
+        std::snprintf(buf, sizeof(buf), "CAS %.1f m/s < %.1f m/s",
+            static_cast<double>(last_airspeed_mps_), p_.envelope_min_airspeed_mps);
+        why = buf;
+    } else if (p_.envelope_max_roll_deg > 0.0 && roll_deg > p_.envelope_max_roll_deg) {
+        std::snprintf(buf, sizeof(buf), "|alabeo| %.0f deg > %.0f deg", roll_deg, p_.envelope_max_roll_deg);
+        why = buf;
+    } else if (p_.envelope_max_pitch_deg > 0.0 && pitch_deg > p_.envelope_max_pitch_deg) {
+        std::snprintf(buf, sizeof(buf), "|cabeceo| %.0f deg > %.0f deg", pitch_deg, p_.envelope_max_pitch_deg);
+        why = buf;
+    }
+
+    if (why.empty()) {
+        envelope_violation_start_ = rclcpp::Time(0, 0, node_.get_clock()->get_clock_type());
+        return false;
+    }
+    // Reloj del nodo: los escalones del timesync de PX4 no deben acortar la persistencia.
+    const auto now = node_.now();
+    if (envelope_violation_start_.nanoseconds() == 0) {
+        envelope_violation_start_ = now;
+    }
+    const double held_s = (now - envelope_violation_start_).seconds();
+    if (held_s < p_.envelope_violation_time_s) {
+        return false;
+    }
+    std::snprintf(buf, sizeof(buf), " durante %.1f s", held_s);
+    reason = why + buf;
+    envelope_violation_start_ = rclcpp::Time(0, 0, node_.get_clock()->get_clock_type());
+    return true;
+}
+
 bool StepTestMode::triggerFired()
 {
     if (p_.trigger_source == "time") {
@@ -1687,6 +1737,11 @@ void StepTestMode::onActivate()
     loadParameters();
     abort_requested_.store(false);
     resetTrigger();
+    envelope_violation_start_ = rclcpp::Time(0, 0, node_.get_clock()->get_clock_type());
+    RCLCPP_INFO(node_.get_logger(),
+        "Envolvente: CAS >= %.1f m/s, |alabeo| <= %.0f deg, |cabeceo| <= %.0f deg (persistencia %.1f s; 0 = desactivado).",
+        p_.envelope_min_airspeed_mps, p_.envelope_max_roll_deg, p_.envelope_max_pitch_deg,
+        p_.envelope_violation_time_s);
 
     // Validar nombres de parametros para evitar fallbacks silenciosos.
     const std::string step_variable_name =
@@ -2100,6 +2155,13 @@ void StepTestMode::updateSetpoint(float dt_s)
         {
             abortTest(
                 "PX4 activo FAILSAFE durante StepTest.");
+            return;
+        }
+
+        // ENVOLVENTE DE VUELO: velocidad baja o actitud excesiva sostenidas (pérdida en ciernes).
+        std::string envelope_reason;
+        if (envelopeViolated(envelope_reason)) {
+            abortTest("Fuera de la envolvente de vuelo: " + envelope_reason + ".");
             return;
         }
     }

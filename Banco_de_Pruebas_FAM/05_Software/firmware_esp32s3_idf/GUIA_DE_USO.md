@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 Esta guía explica cómo conectarte al banco y cómo usar su interfaz para medir y grabar ensayos de empuje. No necesitas instalar ningún programa: solo un celular, tablet o computadora con Wi-Fi y un navegador (Chrome, Edge, Firefox o Safari).

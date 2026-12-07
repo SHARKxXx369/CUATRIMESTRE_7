@@ -252,6 +252,32 @@ label.inline { display: inline-flex; gap: 6px; align-items: center; margin: 6px 
 .btn.small { padding: 3px 9px; font-size: 12px; }
 a.btn { text-decoration: none; display: inline-block; }
 
+/* ---------------------------------------------------------------- alimentación / modo banco / hora */
+.power-card .tm-value { font-weight: 600; }
+.power-card.power-ok .tm-value { color: #2a9d8f; }
+.power-card.power-aviso { border-color: #e9c46a; }
+.power-card.power-aviso .tm-value { color: #c98a00; }
+.power-card.power-bajo_voltaje, .power-card.power-limitada { border-color: #e76f51; }
+.power-card.power-bajo_voltaje .tm-value, .power-card.power-limitada .tm-value { color: #e76f51; }
+.power-card.power-sin_datos .tm-value { color: var(--muted); }
+.bench-badge { background: var(--warning); border-color: var(--warning); color: #111; font-weight: 700; }
+.clock-badge { cursor: pointer; background: var(--surface-2); color: var(--warning); font: inherit; font-size: 13px; }
+.hidden { display: none !important; }
+.triage-box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: var(--surface); }
+.triage-box header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.triage-box .warn { color: #c98a00; font-size: 13px; margin: 3px 0; }
+.triage-facts { margin: 6px 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); }
+.triage-fig { width: 100%; border-radius: 6px; border: 1px solid var(--border); background: #fff; margin-top: 6px; }
+.triage-verdict { font-size: 12px; margin-top: 2px; }
+.triage-verdict.bad { color: var(--critical); font-weight: 600; }
+.triage-verdict.good { color: var(--good); }
+.ulog-table td.actions { white-space: nowrap; }
+.ulog-table td.actions .btn { margin-left: 4px; }
+.px4dl { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 8px; }
+.px4dl summary { cursor: pointer; font-weight: 600; }
+.mono { font-family: var(--mono); }
+.small { font-size: 12px; }
+
 /* ---------------------------------------------------------------- enlace PX4 */
 .link-card .tm-value { font-weight: 600; }
 .link-card.link-ok .tm-value { color: #2a9d8f; }

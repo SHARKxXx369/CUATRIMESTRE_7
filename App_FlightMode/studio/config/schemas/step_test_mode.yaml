@@ -6,6 +6,8 @@
 #         un double escrito como "5" en el YAML provoca InvalidParameterTypeException)
 # min/max:            límites duros; el diseñador no guarda fuera de rango.
 # warn_min/warn_max:  límites de advertencia (operación / seguridad).
+# flight_min/flight_max: límites de VUELO. El Diagnóstico marca FAIL si el YAML los excede,
+#         salvo con el «modo banco» activado (pruebas en tierra con hélice fuera).
 # Parámetros que existan en el YAML o en el código pero no aquí se muestran igual,
 # en el grupo "Otros".
 
@@ -16,6 +18,7 @@ groups:
   - {id: oval, title: "Trayectoria en óvalo"}
   - {id: step, title: "Escalón (airspeed / height_rate / throttle)"}
   - {id: limits, title: "Límites de velocidad"}
+  - {id: envelope, title: "Envolvente de vuelo (aborto a HOLD)"}
   - {id: watchdog, title: "Watchdogs de telemetría"}
   - {id: handoff, title: "Handoff a HOLD (fin del ensayo)"}
   - {id: rc, title: "RC"}
@@ -77,6 +80,7 @@ params:
     min: 0.0
     max: 0.5
     warn_max: 0.1
+    flight_max: 0.15
     desc: "Variación normalizada [-1, 1] sobre el mando del servo (δ = δ0 ± A). Ver K (°/unidad) en la vista previa."
   surface_doublet_half_duration_s:
     group: doublet
@@ -334,7 +338,8 @@ params:
     min: 5.0
     max: 40.0
     warn_min: 10.0
-    desc: "Saturación inferior de la consigna de velocidad (margen sobre pérdida)."
+    flight_min: 10.0
+    desc: "Saturación inferior de la consigna de velocidad (margen sobre pérdida). No aborta: sólo acota V0 y la consigna."
   airspeed_max_mps:
     group: limits
     type: double
@@ -343,6 +348,46 @@ params:
     min: 5.0
     max: 45.0
     desc: "Saturación superior de la consigna de velocidad."
+
+  # --- Envolvente ---------------------------------------------------------------
+  envelope_min_airspeed_mps:
+    group: envelope
+    type: double
+    unit: m/s
+    default: 10.0
+    min: 0.0
+    max: 30.0
+    flight_min: 8.0
+    desc: "CAS mínima: por debajo durante envelope_violation_time_s el ensayo se aborta y pasa a HOLD (pérdida en ciernes, vuelos 226/229 del 23 oct). 0 = desactivado."
+  envelope_max_roll_deg:
+    group: envelope
+    type: double
+    unit: deg
+    default: 45.0
+    min: 0.0
+    max: 90.0
+    flight_min: 20.0
+    flight_max: 60.0
+    desc: "|Alabeo| máximo; los giros del óvalo piden ~27° con max_turn_lateral_accel_mps2 = 5. 0 = desactivado."
+  envelope_max_pitch_deg:
+    group: envelope
+    type: double
+    unit: deg
+    default: 30.0
+    min: 0.0
+    max: 90.0
+    flight_min: 10.0
+    flight_max: 45.0
+    desc: "|Cabeceo| máximo (nariz muy arriba = velocidad cayendo). 0 = desactivado."
+  envelope_violation_time_s:
+    group: envelope
+    type: double
+    unit: s
+    default: 0.5
+    min: 0.0
+    max: 5.0
+    flight_max: 2.0
+    desc: "Persistencia antes de abortar (reloj del nodo; filtra ráfagas y picos)."
 
   # --- Watchdogs --------------------------------------------------------------
   position_message_timeout_s:

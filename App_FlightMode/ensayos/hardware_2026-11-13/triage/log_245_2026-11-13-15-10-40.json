@@ -1,0 +1,86 @@
+{
+  "ulog": "log_245_2026-11-13-15-10-40.ulg",
+  "duracion_s": 15.4,
+  "FW_AIRSPD_STALL": 7.0,
+  "FW_AIRSPD_MIN": 10.0,
+  "vuelos": [
+    {
+      "despegue_s": 10.1,
+      "aterrizaje_s": 12.3,
+      "duracion_s": 2.2
+    }
+  ],
+  "modos": [
+    {
+      "t_s": 0.0,
+      "modo": "STAB",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 14.4,
+      "modo": "STAB",
+      "armado": false,
+      "failsafe": false
+    }
+  ],
+  "rc": {
+    "perdido": false,
+    "tramas_perdidas": 0,
+    "tramas_totales": 49936
+  },
+  "cas_aire": {
+    "min": -2.1,
+    "t_min_s": 10.4,
+    "mediana": -1.3,
+    "s_bajo_pérdida": 2.2
+  },
+  "actitud_aire": {
+    "roll_max_deg": 61.0,
+    "t_roll_s": 10.1,
+    "pitch_max_deg": 22.0,
+    "t_pitch_s": 11.8
+  },
+  "descenso_max_m_s": 0.3,
+  "altura_aire_m": [
+    -0.0,
+    -0.0
+  ],
+  "detector_fallas": {
+    "fd_roll": 10.0
+  },
+  "bateria": {
+    "v_max": 16.5,
+    "v_min": 16.48,
+    "i_max_a": 0.7
+  },
+  "mensajes": [
+    {
+      "t_s": 0.0,
+      "nivel": 6,
+      "texto": "[commander] Armed by RC switch"
+    },
+    {
+      "t_s": 10.0,
+      "nivel": 4,
+      "texto": "[health_and_arming_checks] Preflight Fail: Attitude failure (roll)"
+    },
+    {
+      "t_s": 10.1,
+      "nivel": 6,
+      "texto": "[commander] Takeoff detected"
+    },
+    {
+      "t_s": 12.3,
+      "nivel": 6,
+      "texto": "[commander] Landing detected"
+    }
+  ],
+  "alertas": [
+    "CAS por debajo de FW_AIRSPD_STALL = 7 m/s durante 2.2 s (desde t = 10.2 s; mínimo -2.1 m/s): vuelo en pérdida",
+    "|Alabeo| de 61° en t = 10.1 s (pérdida de control)",
+    "Detector de fallas: fd_roll en t = 10.0 s"
+  ],
+  "veredicto": "revisar: 3 alerta(s)",
+  "figura": "log_245_2026-11-13-15-10-40.png"
+}

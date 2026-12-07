@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 Placa base del banco de pruebas de empuje del motor SP-275. Recibe tres celdas de carga, las digitaliza con tres módulos HX711 y entrega las lecturas a un ESP32-S3. El ESP32-S3 graba cada ensayo en su memoria flash y lo sirve por Wi-Fi (ver `05_Software/firmware_esp32s3_idf`).

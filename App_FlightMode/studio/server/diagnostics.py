@@ -6,6 +6,7 @@ import os
 import pwd
 import re
 import shutil
+import time
 from pathlib import Path
 
 import yaml
@@ -71,6 +72,35 @@ def _pi_model() -> str:
         return ""
 
 
+def port_holders(dev: Path) -> list[dict]:
+    """Procesos (del mismo usuario) con el dispositivo abierto. app=True si viven en el tmux de la app."""
+    try:
+        target = os.path.realpath(dev)
+    except OSError:
+        return []
+    out = []
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            fds = list((proc / "fd").iterdir())
+        except OSError:
+            continue  # proceso de otro usuario o ya terminado
+        for fd in fds:
+            try:
+                if os.path.realpath(fd) != target:
+                    continue
+            except OSError:
+                continue
+            try:
+                cmd = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace").strip()
+                env = (proc / "environ").read_bytes().split(b"\0")
+            except OSError:
+                cmd, env = "?", []
+            tmux_env = next((e.decode(errors="replace") for e in env if e.startswith(b"TMUX=")), "")
+            out.append({"pid": int(proc.name), "cmd": cmd[:160], "app": "/flightmode," in tmux_env})
+            break
+    return out
+
+
 def _serial(v):
     dev = Path(v.get("serial_dev", "/dev/ttyAMA0"))
     if not dev.exists():
@@ -90,7 +120,15 @@ def _serial(v):
         if "dialout" in groups:
             detail += " (el usuario ya está en dialout: reiniciar la sesión/servidor)"
         return FAIL, detail, hint
-    return OK, f"{dev} accesible (grupos: {'dialout' if 'dialout' in groups else 'sin dialout'})", None
+    holders = port_holders(dev)
+    foreign = [h for h in holders if not h["app"]]
+    if foreign:
+        return FAIL, (f"{dev} ya está abierto por otro proceso: " +
+                      "; ".join(f"PID {h['pid']} ({h['cmd']})" for h in foreign) +
+                      " — un segundo agente en el mismo UART no recibe nada y no muestra error claro"), \
+            "kill " + " ".join(str(h["pid"]) for h in foreign)
+    used = f" · en uso por la terminal de la app (PID {holders[0]['pid']})" if holders else ""
+    return OK, f"{dev} accesible (grupos: {'dialout' if 'dialout' in groups else 'sin dialout'}){used}", None
 
 
 def _cmdline(v):
@@ -111,6 +149,31 @@ def _px4(v):
     return FAIL, f"{d} no contiene PX4-Autopilot", "git clone --recursive https://github.com/PX4/PX4-Autopilot.git -b v1.17.0"
 
 
+# ---------------------------------------------------------------------------- modo banco
+# Pruebas en tierra (hélice fuera) necesitan valores que en vuelo son peligrosos (p. ej. un
+# doublet grande para ver el servo). Con el modo banco los límites de vuelo sólo avisan; sin él
+# son FAIL. Se guarda en disco para que sobreviva a reinicios y se vea en la cabecera.
+def bench_file(v) -> Path:
+    return expand(v.get("records_dir", "~/flightmode_ensayos")) / ".modo_banco"
+
+
+def bench_state(v) -> dict:
+    f = bench_file(v)
+    if not f.exists():
+        return {"active": False, "since": None}
+    return {"active": True, "since": f.read_text(encoding="utf-8").strip() or None}
+
+
+def set_bench(v, active: bool) -> dict:
+    f = bench_file(v)
+    if active:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(time.strftime("%Y-%m-%d %H:%M:%S"), encoding="utf-8")
+    else:
+        f.unlink(missing_ok=True)
+    return bench_state(v)
+
+
 def _params(v):
     path = expand(v.get("params_file", ""))
     info = P.load_file(path)
@@ -124,11 +187,85 @@ def _params(v):
     if errors:
         return FAIL, "; ".join(errors), None
     note = f"{len(info['values'])} parámetros bajo '{info['node_key']}'"
+    flight = P.flight_violations(info["values"], flds)
+    if flight:
+        if bench_state(v)["active"]:
+            warnings.insert(0, "MODO BANCO: " + "; ".join(flight) + " — NO volar así")
+        else:
+            return FAIL, note + " · fuera de los límites de vuelo: " + "; ".join(flight), \
+                "Corregir en el Diseñador o, sólo para pruebas en tierra con hélice fuera, activar el modo banco (pestaña Diagnóstico)."
     if info["values"].get("enable_surface_doublet") is True:
         warnings.insert(0, "enable_surface_doublet = true (¿vuelo autorizado? en banco: hélice fuera)")
     if warnings:
         return WARN, note + " · " + "; ".join(warnings), None
     return OK, note, None
+
+
+_px4_params_cache: dict[tuple, dict] = {}
+
+
+def newest_ulog(v) -> Path | None:
+    """ULog más reciente del perfil (bandeja de entrada y ensayos)."""
+    roots = [expand(v.get("records_dir", "~/flightmode_ensayos"))]
+    if v.get("ulog_dir"):
+        roots.append(expand(v["ulog_dir"]))
+    best = None
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for p in root.rglob("*.ulg"):
+            try:
+                m = p.stat().st_mtime
+            except OSError:
+                continue
+            if best is None or m > best[0]:
+                best = (m, p)
+    return best[1] if best else None
+
+
+def px4_params_of(path: Path) -> dict:
+    from . import ulog_tools as U
+    key = (str(path), path.stat().st_mtime)
+    if key not in _px4_params_cache:
+        _px4_params_cache.clear()
+        _px4_params_cache[key] = U.read_px4_params(path)
+    return _px4_params_cache[key]
+
+
+def _servo_vs_ulog(v, values: dict):
+    """Compara los índices del YAML con CA_SV_CS*_TYPE del ULog más reciente. None si no hay ULog."""
+    from . import ulog_tools as U
+    path = newest_ulog(v)
+    if path is None:
+        return None
+    try:
+        px = px4_params_of(path)
+    except Exception as e:  # noqa: BLE001 - ULog corrupto/truncado
+        return WARN, f"No pude leer los parámetros de {path.name}: {e}", None
+    roles = U.servo_roles(px)
+    if not roles:
+        return None
+    mapping = ", ".join(f"[{i}] {U.SERVO_TYPES.get(t, t)}" for i, t in roles.items())
+    bad, ok = [], []
+    for surface, key in (("elevator", "elevator_servo_index"), ("aileron", "aileron_servo_index"),
+                         ("rudder", "rudder_servo_index")):
+        idx = values.get(key)
+        if idx is None or int(idx) < 0:
+            continue
+        want = U.SURFACE_TYPES[surface]
+        if roles.get(int(idx)) in want:
+            ok.append(f"{key} = {idx}")
+        else:
+            right = U.surface_index(px, surface)
+            bad.append(f"{key} = {idx} es '{U.SERVO_TYPES.get(roles.get(int(idx)), 'inexistente')}' en PX4"
+                       + (f" → usar {right}" if right is not None else ""))
+    src = f"{path.name} ({time.strftime('%Y-%m-%d', time.localtime(path.stat().st_mtime))})"
+    if bad:
+        return FAIL, f"Según {src}: {'; '.join(bad)}. Servos de PX4: {mapping}", \
+            "Corregir los índices en el Diseñador; el doublet movería otra superficie."
+    if ok:
+        return OK, f"{'; '.join(ok)} coincide(n) con CA_SV_CS*_TYPE de {src} ({mapping})", None
+    return None
 
 
 def _servo_index(v):
@@ -137,8 +274,11 @@ def _servo_index(v):
     idx = info["values"].get("elevator_servo_index")
     if idx is None:
         return WARN, "elevator_servo_index no está en el YAML (el nodo usará su valor por defecto)", None
+    vs_ulog = _servo_vs_ulog(v, info["values"])
+    if vs_ulog is not None and vs_ulog[0] == FAIL:
+        return vs_ulog
     verified = v.get("servo_index_verified")
-    notes = []
+    notes = [vs_ulog[1]] if vs_ulog is not None else []
     sitl_file = v.get("sitl_params_file")
     if sitl_file:
         sitl_idx = P.load_file(expand(sitl_file))["values"].get("elevator_servo_index")

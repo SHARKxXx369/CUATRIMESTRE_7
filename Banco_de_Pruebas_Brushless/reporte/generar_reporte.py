@@ -151,6 +151,19 @@ for md, nombre in FUENTES:
     (SECC / f"{nombre}.tex").write_text(tex, encoding="utf-8")
     print("ok", md, "->", f"secciones/{nombre}.tex")
 
+# Anexo: los LEEME de las demás carpetas, un nivel de título más abajo
+usados = {(RAIZ / md).resolve() for md, _ in FUENTES}
+anexo = ("% GENERADO por generar_reporte.py desde los LEEME de las subcarpetas.\n"
+         "\\section{Anexo: contenido de las carpetas}\n")
+for ruta in sorted(RAIZ.rglob("LEEME.md"), key=lambda r: r.parent.as_posix().lower()):
+    if ruta.resolve() in usados or any(p in ("build", "build_wokwi") for p in ruta.parts):
+        continue
+    rel = ruta.parent.relative_to(RAIZ).as_posix()
+    md = re.sub(r"^# (.*)$", lambda m: f"# {m.group(1)} (`{rel}/`)", ruta.read_text(encoding="utf-8"), count=1, flags=re.M)
+    anexo += convertir(md, ruta.parent, 1)
+(SECC / "09_anexo_carpetas.tex").write_text(anexo, encoding="utf-8")
+print("ok anexo -> secciones/09_anexo_carpetas.tex")
+
 if "--pdf" in sys.argv:
     for _ in range(2):   # dos pasadas para el índice
         r = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "reporte_estadias.tex"],

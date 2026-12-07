@@ -45,6 +45,7 @@ static void cfg_guardar(void *, const banco_cfg_t *c) {
   prefs.putFloat("imax", c->imax);
   prefs.putFloat("vmin", c->vmin);
   prefs.putInt("inv", c->inv);
+  prefs.putInt("sin_i", c->sin_i);
   for (int i = 0; i < NCELDAS; i++) prefs.putFloat(NVS_F[i], c->factor[i]);
 }
 
@@ -81,5 +82,6 @@ void almacen_cargar_cfg(banco_cfg_t *c) {
   c->imax = prefs.getFloat("imax", c->imax);
   c->vmin = prefs.getFloat("vmin", c->vmin);
   c->inv  = prefs.getInt("inv", c->inv);
+  c->sin_i = prefs.getInt("sin_i", c->sin_i);
   for (int i = 0; i < NCELDAS; i++) c->factor[i] = prefs.getFloat(NVS_F[i], c->factor[i]);
 }

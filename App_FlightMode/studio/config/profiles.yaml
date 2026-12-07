@@ -21,17 +21,22 @@ defaults: &defaults
 
 profiles:
   hardware:
-    title: "Hardware · Raspberry Pi 4 + Pixhawk 6X"
+    title: "Hardware · Raspberry Pi 5 + Pixhawk 6X"
     vars:
       <<: *defaults
       serial_dev: /dev/ttyAMA0
       baud: 921600
       sitl_params_file: ~/ros2_ws/src/step_test_mode/config/step_test.yaml
-      # ULog descargados de la Pixhawk (QGC → Analyze → Log Download, o «Subir .ulg» en Datos)
+      # ULog de la Pixhawk: «Descargar de la Pixhawk» en Datos (cable USB Pixhawk → Pi) o «Subir .ulg»
       ulog_dir: "{records_dir}/ulog_inbox"
-      # Escribir aquí el índice SÓLO después de verificarlo físicamente en banco:
-      # servo_index_verified: 2
+      # Puerto MAVLink de la Pixhawk por USB (auto = /dev/serial/by-id/*PX4* o /dev/ttyACM*)
+      mavlink_dev: auto
+      # Escribir aquí el índice SÓLO después de verificarlo físicamente en banco.
+      # Bixler (CA_SV_CS0 alerón, CS1 elevador, CS2 timón): el elevador es el índice 1, no el 2 del SITL.
+      # servo_index_verified: 1
     checks: [ros, workspace, build_fresh, agent, tmux, serial, cmdline, params, servo_index, topics]
+    # Monitor de alimentación de la Pi (vcgencmd): tarjeta, aviso y {records_dir}/logs/<fecha>_energia.log
+    power: true
     terminals:
       - id: agent
         title: "T1 · Micro XRCE-DDS Agent (UART)"
@@ -78,7 +83,9 @@ profiles:
       - "Alimentación: regulador 2–6S medido CON carga (5.10–5.15 V) y pico al conectar la batería ≤ 5.3 V"
       - "Alimentación: fusible 2–3 A + TVS SMBJ5.0A a la salida; electrolítico 220–470 µF/35 V a la entrada; entrada por el conector principal (no GPIO)"
       - "Alimentación: batería conectada con conector antichispa; potenciómetro del regulador fijado"
-      - "Tras cada vuelo: vcgencmd get_throttled = 0x0 (sin bajo voltaje)"
+      - "Tarjeta «Alimentación Pi» en OK (sin bajo voltaje ni limitación) con todo encendido; repetir tras cada vuelo"
+      - "Reloj de la Pi sincronizado (aviso en la cabecera → «Sincronizar hora»)"
+      - "Modo banco DESACTIVADO antes de volar (sin distintivo MODO BANCO en la cabecera)"
       - "RC: TX16S ↔ ER6GV vinculados; salida del receptor configurada en SBUS (no PWM)"
       - "RC: consola MAVLink de QGC → 'listener input_rc' muestra canales que cambian con los sticks"
       - "RC: calibración de radio en QGC completa; todos los canales responden"
@@ -95,8 +102,8 @@ profiles:
       - "Probar ABORTAR (servicio) durante el ensayo; verificar HANDOFF y estado final en QGC"
       - "Confirmar el modo final en VehicleStatus (no sólo el ACK del comando)"
       - "La consigna/servo vuelve a la condición base"
-      - "ULog del ensayo descargado (QGC → Analyze → Log Download) y subido en la pestaña Datos"
-      - "Datos: procesar el ULog en su ensayo, revisar avisos y figuras, descargar el ZIP"
+      - "ULog del ensayo descargado (Datos → «Descargar de la Pixhawk» con USB a la Pi, o QGC → Log Download y «Subir .ulg»)"
+      - "Datos: «Revisar vuelo» (triage) sin alertas; procesar el ULog en su ensayo, revisar avisos y figuras, descargar el ZIP"
 
   sitl:
     title: "SITL · WSL2 + PX4 + Gazebo"

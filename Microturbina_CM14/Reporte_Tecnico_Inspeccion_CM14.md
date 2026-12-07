@@ -5,7 +5,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 **Dirección de Carrera – Técnico Superior Universitario en Programación y Sistemas de Aeronaves**
@@ -17,7 +17,8 @@
 **Equipo:** Módulo de prueba de turbina de gas Armfield CM14  
 **Número de Serie / Inventario:** `024930-001`  
 **Asignatura / Contexto:** Trabajo de Estadías TSU en Programación y Sistemas de Aeronaves  
-**Asesor Académico / Responsable:** Dr. Antonio de Jesús Flores Moreno  
+**Responsable en la empresa (superior directo):** Dr. Antonio de Jesús Flores Moreno  
+**Asesora académica de estadías:** Dra. Angélica María Benítez Castro  
 **Lugar de Realización:** Laboratorio de Máquinas Calientes y Laboratorio de Aerodinámica (Taller de Estadías) – UNAQ  
 **Fecha de Emisión:** Noviembre de 2026  
 **Referencia con el fabricante:** Ticket Armfield Limited No. `14310`  
@@ -158,7 +159,7 @@ Por consiguiente, el origen del fallo se atribuye a **intervenciones de mantenim
 | **26 oct** | John Quirk (Armfield Support) | La ECU **no se vende por separado**. AMT requiere la turbina completa para investigarla y programar la ECU. Por la antigüedad del equipo (~15 años) recomienda un *overhaul*. La CM14 ya fue retirada del catálogo, aunque se mantiene el soporte posventa. Para continuar se requiere emitir un **Returns Form**. |
 | **28 oct** | César A. Duarte Sánchez (UNAQ) | Se solicita emitir el Returns Form para evaluar logística, trámite aduanal y costos con el comité académico, y se pide un rango estimado de costo y tiempo de reparación antes de enviar el equipo desde México. |
 | **29 oct** | John Quirk (Armfield Support) | Referencia de costos y tiempos (ver 6.2). |
-| **3 nov** | César A. Duarte Sánchez (UNAQ) | Reenvío del hilo al asesor académico y a los integrantes del equipo. |
+| **3 nov** | César A. Duarte Sánchez (UNAQ) | Reenvío del hilo a la asesora académica (Dra. Benítez Castro), al responsable (Dr. Flores Moreno) y a los integrantes del equipo. |
 
 ### 6.2. Estimación de Costos y Tiempos Proporcionada por Armfield
 
@@ -186,7 +187,7 @@ Por consiguiente, el origen del fallo se atribuye a **intervenciones de mantenim
 * **Criterio de Ingeniería:** Se tomó la decisión correcta al detener el desensamble frente a módulos sellados de fábrica, salvaguardando el equipo de daños mecánicos irreversibles. El fabricante confirmó posteriormente que la ECU solo se atiende con la devolución de la turbina completa.
 * **Ruta de Reparación Definida:** La única vía oficial para restablecer la operación es un *overhaul* realizado por AMT a través de Armfield, con un costo máximo estimado de £5,900 + flete y un tiempo de servicio de 8 a 9 semanas.
 
-### 7.2. Recomendaciones al Asesor Académico (Siguientes Pasos)
+### 7.2. Recomendaciones a la Asesora Académica y al Responsable (Siguientes Pasos)
 1. **Adquisición de Insumos:** Adquirir un O-ring de $9.5\text{ cm}$ de diámetro externo y $3\text{ mm}$ de grosor en fluoroelastómero (Viton) resistente a temperatura y combustibles.
 2. **Restauración de Cableado:** Previo a conectar una ECU nueva o reparada por el proveedor, es indispensable restaurar el diagrama original de la consola o instalar un circuito *Soft-Start*.
 3. **Instructivo de TI:** Elaborar una bitácora detallada con los pasos para la instalación de controladores y la configuración de compatibilidad en BIOS/UEFI.
@@ -212,7 +213,7 @@ TSU en Programación y Sistemas de Aeronaves
 
 _________________________________________  
 **Vo.Bo. Dr. Antonio de Jesús Flores Moreno**  
-Asesor de Estadías / Laboratorios – UNAQ  
+Responsable en la empresa (superior directo) / Laboratorios – UNAQ  
 
 ---
 

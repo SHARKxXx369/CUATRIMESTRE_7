@@ -3,7 +3,7 @@
 <!-- equipo -->
 > **Universidad Aeronáutica en Querétaro · Subdirección de Investigación y Posgrado**  
 > Equipo: César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres  
-> Actualizado: 4 de noviembre de 2026
+> Actualizado: 27 de noviembre de 2026
 <!-- /equipo -->
 
 ## Arquitectura
@@ -20,7 +20,7 @@ Las tres plataformas compilan el **mismo** `banco_core.c`. Lo que se valida en l
 | `comun/` | `banco_core.c/.h`, `banco_config.h` (pines, límites, tiempos) |
 | `arduino/banco_motores_v3/` | Sketch: `sensores`, `almacen`, `red_web` + copias de `comun` |
 | `esp-idf/` | Proyecto ESP-IDF v6.1; usa `comun/` como componente |
-| `sitl/` | Planta simulada, 21 escenarios de prueba y servidor web de simulación |
+| `sitl/` | Planta simulada, 22 escenarios de prueba y servidor web de simulación |
 
 ## Ciclo de control (cada 1 ms)
 
@@ -39,12 +39,18 @@ Las tres plataformas compilan el **mismo** `banco_core.c`. Lo que se valida en l
 | Sobrecorriente | I > `imax` durante 300 ms | Para y desarma |
 | Voltaje bajo | V < `vmin` durante 500 ms, con throttle > 5 % | Para y desarma |
 | Falla de sensor | Sin V/I válidos durante 300 ms con el motor en marcha | Para y desarma |
+| Sin sensor de corriente (opción en Ajustes) | Solo para pruebas sin hélice: la corriente no se exige ni se mide | Sin límite de sobrecorriente; la página lo avisa mientras esté activa |
 | PARO | Botón en la página | Para y desarma de inmediato |
+| Calibración del ESC | Solo desarmado; se cancela sin página (3 s) o a los 2 min | Regresa al pulso mínimo |
+
+## ESC: revisión del PWM y calibración
+
+En **Calibración y ajustes** la página muestra el pulso que manda el firmware y el que mide el propio ESP32 en el GPIO 17 (el pin es salida y entrada a la vez; una interrupción mide cada flanco). Si dice «sin medición», el pin no está oscilando. La calibración del rango (1000–2000 µs) se hace en tres pasos: pulso máximo → conectar la batería del ESC → pulso mínimo → terminar, siempre sin hélice.
 
 ## Mediciones
 
 - Empuje: `F = m_C1 · g`
-- Torque diferencial: `T = (m_C2 − m_C3) · g · r`, con `r = 3.5 cm` (CAD v3)
+- Torque diferencial: `T = (m_C2 − m_C3) · g · r`, con `r = 2.27 cm` (medido en `03_diseno_3D/ensamble_final/Ensamble Banco.SLDASM`)
 - RPM por periodo entre pulsos: `rpm = Δpulsos · 60e6 / (Δt_us · ppr)`
 - Potencia eléctrica `V·I`; mecánica `T·ω`; eficiencia `P_mec/P_elec`; `gf/W`
 
@@ -52,14 +58,20 @@ Las tres plataformas compilan el **mismo** `banco_core.c`. Lo que se valida en l
 
 | Señal | Componente | GPIO |
 |---|---|---|
-| Celdas C1, C2, C3 | HX711 (DT / SCK) | 4/5, 6/7, 15/16 |
+| Empuje (C1) | Celda de 10 kg + HX711 (DT / SCK) | 4 / 5 |
+| Torque A (C2) | Celda de 5 kg + HX711 | 6 / 7 |
+| Torque B (C3) | Celda de 5 kg + HX711 | 15 / 16 |
 | I2C | BME280 (SDA / SCL) | 8 / 9 |
-| Voltaje | FZ0430 + 10 kΩ de S a GND (relación 0.125) | 1 |
-| Corriente | ACS758LCB-100B a 5 V + divisor 10 kΩ / 10 kΩ | 2 |
+| Voltaje | Módulo divisor FZ0430 (0–25 V) + 10 kΩ de S a GND (relación 0.125) | 10 (el GPIO 1 de la placa de pruebas quedó dañado) |
+| Corriente | ACS758LCB-100B a 3.3 V, salida OU1 directa | 3 (GPIO 1 dio lecturas falsas) |
 | ESC | PWM 50 Hz | 17 |
-| RPM | MH-Sensor-Series a 3.3 V | 18 |
+| RPM | Módulo TCRT5000 (IR reflectivo, salida DO) a 3.3 V | 18 |
 
-Voltaje y corriente se leen con el ADC1, promediando 16 muestras cada 25 ms. El ACS758 entrega 20 mV/A; tras el divisor son 10 mV/A con cero en 1.25 V. El cero se reajusta solo mientras el motor está desarmado, y un cero fuera de 1.25 V ± 0.25 V se marca como sensor mal conectado. Los factores `kv` y `ki` de la página ajustan la lectura contra un multímetro.
+Voltaje y corriente se leen con el ADC1, promediando 16 muestras cada 25 ms. El ACS758 es ratiométrico: a 5 V da 20 mV/A, así que a 3.3 V da **13.2 mV/A con cero en 1.65 V** (−100 A = 0.33 V, +100 A = 2.97 V) y no necesita divisor. El cero se reajusta solo mientras el motor está desarmado, y un cero fuera de 1.65 V ± 0.25 V se marca como sensor mal conectado. Los factores `kv` y `ki` de la página ajustan la lectura contra un multímetro. La página muestra una línea de diagnóstico con los milivoltios crudos de ambos pines y el cero aprendido del ACS758; si la lectura es inválida, V, I y potencias aparecen como "–". Si el pin de voltaje lee menos de 0.1 V (divisor desconectado o sin batería) o más de 3.1 V (ADC saturado), la lectura de V/I se marca como inválida; con el motor en marcha eso detiene el motor.
+
+**Sensor de RPM (TCRT5000):** se usa la salida digital DO, que baja cuando la marca reflejante pasa frente al sensor; el firmware cuenta flancos de bajada con interrupción y antirrebote de 200 µs. Colócalo a 2–10 mm del buje, pon una marca blanca o reflejante sobre fondo oscuro, ajusta el potenciómetro del módulo hasta que su LED cambie con la marca y configura `ppr` = número de marcas. Tápalo de la luz directa: el infrarrojo del sol lo satura.
+
+**Alimentación:** HX711, BME280 y TCRT5000 a 3.3 V (sus salidas van directo al ESP32); el ACS758 también a 3.3 V (el vendedor lo especifica de 3 a 5.5 V; su precisión nominal está dada a 5 V, por eso se ajusta con `ki`); el FZ0430 no necesita alimentación.
 
 ## Mejora: mediciones ambientales (BME280)
 
@@ -84,25 +96,9 @@ idf.py -p COMx flash
 ```
 Ambas versiones guardan la calibración con las mismas claves de NVS, así que se puede cambiar de una a otra sin recalibrar.
 
-## Simulación en Wokwi
+## Validación
 
-Complementa al SITL: el SITL prueba la lógica, y Wokwi prueba el **firmware ESP-IDF completo** sobre una ESP32 emulada (drivers, HX711 por pines, PWM, servidor web).
-
-1. En `esp-idf/` ejecuta `.\compilar_wokwi.ps1`. Compila en `build_wokwi/` con `sdkconfig.wokwi`.
-2. Abre la carpeta `esp-idf/` en VS Code y usa F1 → **Wokwi: Start Simulator**.
-3. Abre `http://localhost:8180` para ver la página real.
-
-| Parte en `diagram.json` | Pin | Uso |
-|---|---|---|
-| HX711 `c1` (50 kg) | DT 4 / SCK 5 | Empuje: mueve el slider para simular carga |
-| HX711 `c2`, `c3` (5 kg) | 6/7, 15/16 | Torque diferencial |
-| Potenciómetros `volt`, `corr` | 1, 2 | Simulan FZ0430 y ACS758; `corr` debe quedar cerca de 1.25 V al arrancar |
-| Servo `esc` | 17 | El ángulo muestra el throttle que manda el firmware |
-| Botón `rpm` | 18 | Cada clic es un pulso del sensor de RPM |
-
-Diferencias con la placa real:
-- Wokwi no soporta el modo punto de acceso. La variante Wokwi se conecta a `Wokwi-GUEST`. **No cargues `build_wokwi` en la placa.**
-- Las RPM solo cambian con el botón; no hay motor.
+La validación se hace con el SITL (`sitl/`). Los archivos de Wokwi (`esp-idf/diagram.json`, `sdkconfig.wokwi`, `compilar_wokwi.ps1`) quedan como referencia y ya no se usan.
 
 ## Resultados de compilación
 

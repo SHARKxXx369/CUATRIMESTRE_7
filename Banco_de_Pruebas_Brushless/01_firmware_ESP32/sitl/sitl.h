@@ -1,6 +1,6 @@
 /*
   sitl.h — Software-In-The-Loop del banco.
-  Simula la planta (motor + hélice + batería + celdas + FZ0430 + ACS758 + sensor RPM)
+  Simula la planta (motor + hélice + batería + celdas + divisor FZ0430 + ACS758 + TCRT5000)
   y conecta sus lecturas crudas al MISMO banco_core.c que corre en la ESP32.
   El tiempo es virtual (1 ms por paso), así 60 s de prueba tardan milisegundos.
 */
@@ -38,6 +38,7 @@ typedef struct {
   bool  adc_muerto;
   bool  acs_invertido;        /* cable pasado al revés */
   float adc_cero_error_mv;     /* desviación del cero del ACS758 */
+  bool  volt_desconectado;     /* divisor de voltaje sin conectar */
   bool  bme_muerto;
 
   /* ambiente (Querétaro, ~1800 m) */

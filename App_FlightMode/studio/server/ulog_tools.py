@@ -37,6 +37,36 @@ MIN_INPUT_RATE_HZ = 50.0   # por debajo, la forma del doublet queda mal resuelta
 
 
 # ---------------------------------------------------------------------------- utilidades
+# CA_SV_CS<i>_TYPE de PX4 (control allocation): qué superficie mueve cada índice de actuator_servos
+SERVO_TYPES = {0: "desactivado", 1: "alerón izq.", 2: "alerón der.", 3: "elevador", 4: "timón",
+               5: "elevón izq.", 6: "elevón der.", 7: "cola V izq.", 8: "cola V der.", 9: "flap izq.",
+               10: "flap der.", 11: "aerofreno", 12: "personalizado", 13: "cola A izq.", 14: "cola A der.",
+               15: "alerón (un canal)", 16: "rueda de dirección", 17: "spoiler izq.", 18: "spoiler der."}
+SURFACE_TYPES = {"elevator": {3}, "aileron": {1, 2, 15}, "rudder": {4}}
+
+
+def servo_roles(px4_params: dict) -> dict[int, int]:
+    """{índice de actuator_servos: CA_SV_CS<i>_TYPE} según los parámetros de PX4."""
+    n = int(px4_params.get("CA_SV_CS_COUNT", 0) or 0)
+    return {i: int(px4_params.get(f"CA_SV_CS{i}_TYPE", 0) or 0) for i in range(n)}
+
+
+def surface_index(px4_params: dict, surface: str) -> int | None:
+    """Primer índice cuyo tipo corresponde a la superficie (elevator/aileron/rudder)."""
+    want = SURFACE_TYPES.get(surface, set())
+    return next((i for i, t in servo_roles(px4_params).items() if t in want), None)
+
+
+def read_px4_params(ulog_path: Path) -> dict:
+    """Parámetros iniciales de un ULog sin leer los datos (rápido incluso con logs grandes)."""
+    from pyulog import ULog
+    try:
+        u = ULog(str(ulog_path), [], parse_header_only=True)
+    except TypeError:  # pyulog antiguo sin parse_header_only
+        u = ULog(str(ulog_path), [])
+    return dict(u.initial_parameters)
+
+
 def list_ulogs(folder: Path) -> list[dict]:
     if not folder.is_dir():
         return []
@@ -201,9 +231,15 @@ def process(ulog_path: Path, out_dir: Path, params: dict, meta: dict) -> dict:
         idx = int(params.get("aileron_servo_index", -1))
     elif surface == "rudder":
         idx = int(params.get("rudder_servo_index", -1))
+    px4_idx = surface_index(ulog.initial_parameters, surface)
     if idx < 0:
-        idx = 2
-        warnings.append("Índice de servo no configurado en el YAML: se usa 2 (elevador de gz_rc_cessna).")
+        idx = px4_idx if px4_idx is not None else 2
+        warnings.append(f"Índice de servo no configurado en el YAML: se usa {idx} "
+                        f"({'según CA_SV_CS*_TYPE del ULog' if px4_idx is not None else 'elevador de gz_rc_cessna'}).")
+    elif px4_idx is not None and idx != px4_idx:
+        t = servo_roles(ulog.initial_parameters).get(idx)
+        warnings.append(f"El YAML usa el servo {idx} para '{surface}', pero en este ULog PX4 lo tiene como "
+                        f"'{SERVO_TYPES.get(t, t)}'; '{surface}' es el índice {px4_idx} (CA_SV_CS{px4_idx}_TYPE).")
     A = abs(float(params.get("surface_doublet_amplitude", 0.0) or 0.0))
     T = float(params.get("surface_doublet_half_duration_s", 0.5) or 0.5)
     rec = float(params.get("surface_doublet_recovery_s", 2.0) or 2.0)

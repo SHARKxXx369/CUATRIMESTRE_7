@@ -75,6 +75,7 @@ void banco_cfg_defecto(banco_cfg_t *c) {
   c->imax = IMAX_DEFECTO;
   c->vmin = VMIN_DEFECTO;
   c->inv = 0;
+  c->sin_i = 0;
   for (int i = 0; i < NCELDAS; i++) c->factor[i] = f[i];
 }
 
@@ -150,17 +151,33 @@ bool banco_tarar(banco_t *b, int celda) {
    negativo el límite de sobrecorriente nunca actuaría. */
 void banco_adc(banco_t *b, bool ok, float mv_bat, float mv_corr) {
   bool parado = !b->armado && b->thr_act == 0;
-  ok = ok && mv_corr > ACS_MV_MIN && mv_corr < ACS_MV_MAX;
-  if (parado && fabsf(mv_corr - ACS_CERO_MV) > ACS_CERO_TOL_MV) ok = false;
-  b->adc_ok = ok;
-  if (!ok) return;
-  b->v_bus = mv_bat / 1000.0f / VBAT_RELACION * b->cfg.k_v;
+  b->mv_v_crudo = mv_bat;
+  b->mv_i_crudo = mv_corr;
+  /* voltaje y corriente se validan por separado: la página muestra el que esté bien;
+     para la seguridad del motor se exigen los dos (adc_ok) */
+  bool v_ok = ok && mv_bat > VBAT_MV_MIN && mv_bat < VBAT_MV_MAX;   /* divisor conectado */
+  bool i_ok = ok && mv_corr > ACS_MV_MIN && mv_corr < ACS_MV_MAX;
+  if (parado && fabsf(mv_corr - ACS_CERO_MV) > ACS_CERO_TOL_MV) i_ok = false;
+  if (!parado && !b->cero_listo) i_ok = false;   /* sin cero aprendido no hay corriente confiable */
+  b->v_ok = v_ok;
+  b->i_ok = i_ok;
+  /* sin sensor de corriente: no se exige ni se calcula; no hay límite de sobrecorriente */
+  if (b->cfg.sin_i) { i_ok = b->i_ok = false; b->corriente = b->i_firmada = 0; }
+  b->adc_ok = v_ok && (i_ok || b->cfg.sin_i);
+  if (v_ok) b->v_bus = mv_bat / 1000.0f / VBAT_RELACION * b->cfg.k_v;
+  if (!i_ok) return;
   if (parado) {
-    b->cero_mv = b->cero_listo ? b->cero_mv + ACS_CERO_FILTRO * (mv_corr - b->cero_mv) : mv_corr;
+    /* promedio de las primeras 50 lecturas (~1.3 s) y luego ajuste lento */
+    if (b->cero_n < 50) b->cero_n++;
+    float k = fmaxf(ACS_CERO_FILTRO, 1.0f / b->cero_n);
+    b->cero_mv = b->cero_listo ? b->cero_mv + k * (mv_corr - b->cero_mv) : mv_corr;
     b->cero_listo = true;
   }
-  float i = fabsf(mv_corr - b->cero_mv) / ACS_MV_POR_A * b->cfg.k_i;
-  b->corriente += ACS_FILTRO * (i - b->corriente);
+  /* se suaviza con signo y luego se toma el valor absoluto: así el ruido
+     alrededor del cero se cancela en vez de sumarse como corriente */
+  float i = (mv_corr - b->cero_mv) / ACS_MV_POR_A * b->cfg.k_i;
+  b->i_firmada += ACS_FILTRO * (i - b->i_firmada);
+  b->corriente = fabsf(b->i_firmada);
 }
 
 /* RPM por periodo: dp pulsos ocurrieron entre el último pulso de la ventana
@@ -405,7 +422,23 @@ float banco_paso(banco_t *b, uint32_t ahora) {
     b->t_muestra = ahora;
     registrar_muestra(b, ahora);
   }
-  return b->armado ? b->thr_act : 0.0f;
+  /* Calibración del ESC: el motor está desarmado; la salida la decide el paso */
+  if (b->esc_cal) {
+    if ((ahora - b->ultimo_contacto) > TIMEOUT_WEB_MS) {
+      b->esc_cal = 0;
+      set_aviso(b, "Calibracion del ESC cancelada: se perdio el contacto con la pagina.");
+    } else if ((ahora - b->t_esc_cal) > ESC_CAL_TIMEOUT_MS) {
+      b->esc_cal = 0;
+      set_aviso(b, "Calibracion del ESC cancelada por tiempo.");
+    }
+  }
+  b->salida_pct = b->esc_cal == 1 ? 100.0f : (b->armado ? b->thr_act : 0.0f);
+  return b->salida_pct;
+}
+
+void banco_pwm_medido(banco_t *b, float alto_us, float periodo_us) {
+  b->pwm_alto_us = alto_us;
+  b->pwm_periodo_us = periodo_us;
 }
 
 /* ---------------------------------------------------------------
@@ -431,15 +464,17 @@ static size_t http_monitor(banco_t *b, char *out, size_t n, uint32_t ahora) {
      "{\"c1\":%.3f,\"c2\":%.3f,\"c3\":%.3f,\"empuje\":%.2f,\"torque\":%.4f,"
      "\"rpm\":%.0f,\"v\":%.2f,\"i\":%.2f,\"pe\":%.1f,\"pm\":%.1f,\"ef\":%.1f,\"gw\":%.2f,"
      "\"thr\":%.1f,\"thrCmd\":%.1f,\"thr_max\":%.0f,\"armado\":%s,"
-     "\"r1\":%s,\"r2\":%s,\"r3\":%s,\"adc\":%s,\"streaming\":%s,\"muestras\":%lu,"
-     "\"sw\":%s,\"swThr\":%.0f,\"swN\":%d,\"swTot\":%d,\"swPct\":%.1f,\"amb\":%s,\"temp\":%.1f,\"hum\":%.1f,\"pres\":%.0f,\"rho\":%.3f,\"emp_norm\":%.2f,\"aviso\":",
+     "\"r1\":%s,\"r2\":%s,\"r3\":%s,\"adc\":%s,\"v_ok\":%s,\"i_ok\":%s,\"sin_i\":%s,\"streaming\":%s,\"muestras\":%lu,"
+     "\"sw\":%s,\"swThr\":%.0f,\"swN\":%d,\"swTot\":%d,\"swPct\":%.1f,\"amb\":%s,\"temp\":%.1f,\"hum\":%.1f,\"pres\":%.0f,\"rho\":%.3f,\"emp_norm\":%.2f,\"mv_v\":%.0f,\"mv_i\":%.0f,\"cero_i\":%.0f,\"esc_cal\":%d,\"esc_us\":%d,\"pwm_alto\":%.0f,\"pwm_per\":%.0f,\"aviso\":",
      b->kg[0], b->kg[1], b->kg[2], b->empuje_n, b->torque_nm,
      b->rpm, b->v_bus, b->corriente, b->p_elec, b->p_mec, b->efic, b->gf_w,
      b->thr_act, b->thr_cmd, THROTTLE_MAX_PCT, TF(b->armado),
      TF(celda_ok(b, 0, ahora)), TF(celda_ok(b, 1, ahora)), TF(celda_ok(b, 2, ahora)),
-     TF(b->adc_ok), TF(b->grabando), b->muestras,
+     TF(b->adc_ok), TF(b->v_ok), TF(b->i_ok), TF(b->cfg.sin_i), TF(b->grabando), b->muestras,
      TF(b->sw_on), b->sw_cur, b->sw_idx + 1, b->sw_tot, sw_pct,
-     TF(ambiente_ok(b, ahora)), b->temp_c, b->hum_pct, b->pres_pa, b->rho, b->empuje_norm_n);
+     TF(ambiente_ok(b, ahora)), b->temp_c, b->hum_pct, b->pres_pa, b->rho, b->empuje_norm_n,
+     b->mv_v_crudo, b->mv_i_crudo, b->cero_listo ? b->cero_mv : 0.0f,
+     b->esc_cal, banco_esc_us(b->salida_pct), b->pwm_alto_us, b->pwm_periodo_us);
   ap_str(out, n, &len, b->aviso);
   ap(out, n, &len, "}");
   b->aviso[0] = 0;
@@ -456,12 +491,12 @@ static size_t http_estado(banco_t *b, char *out, size_t n) {
   ap_str(out, n, &len, BANCO_SSID);
   ap(out, n, &len,
      ",\"wifi_ok\":%s,\"fs_ok\":%s,"
-     "\"f1\":%.2f,\"f2\":%.2f,\"f3\":%.2f,\"thr_max\":%.0f,\"brazo\":%.1f,\"ppr\":%d,"
-     "\"imax\":%.1f,\"vmin\":%.1f,\"inv\":%d,\"kv\":%.4f,\"ki\":%.4f,"
+     "\"f1\":%.2f,\"f2\":%.2f,\"f3\":%.2f,\"thr_max\":%.0f,\"brazo\":%.2f,\"ppr\":%d,"
+     "\"imax\":%.1f,\"vmin\":%.1f,\"inv\":%d,\"sin_i\":%d,\"kv\":%.4f,\"ki\":%.4f,"
      "\"libres_kb\":%lu,\"tel_bytes\":%lu,\"bar_bytes\":%lu}",
      TF(i.wifi_ok), TF(i.fs_ok),
      b->cfg.factor[0], b->cfg.factor[1], b->cfg.factor[2], THROTTLE_MAX_PCT, b->cfg.brazo_cm,
-     b->cfg.ppr, b->cfg.imax, b->cfg.vmin, b->cfg.inv, b->cfg.k_v, b->cfg.k_i,
+     b->cfg.ppr, b->cfg.imax, b->cfg.vmin, b->cfg.inv, b->cfg.sin_i, b->cfg.k_v, b->cfg.k_i,
      i.libres_bytes / 1024, i.tel_bytes, i.bar_bytes);
   return len;
 }
@@ -474,8 +509,30 @@ static size_t http_cmd(banco_t *b, banco_arg_fn arg, void *c, char *out, size_t 
   if (!op) return resp(out, n, false, m);
 
   if (!strcmp(op, "arm")) {
-    if (b->thr_act > 0) snprintf(m, sizeof m, "No se puede armar con el motor girando.");
+    if (b->esc_cal) snprintf(m, sizeof m, "Termina o cancela la calibracion del ESC antes de armar.");
+    else if (b->thr_act > 0) snprintf(m, sizeof m, "No se puede armar con el motor girando.");
     else { b->armado = true; b->thr_cmd = 0; ok = true; snprintf(m, sizeof m, "Motor ARMADO. Control habilitado."); }
+
+  } else if (!strcmp(op, "esc_cal")) {
+    const char *paso = arg(c, "paso");
+    if (!paso) {
+      snprintf(m, sizeof m, "Falta el paso.");
+    } else if (!strcmp(paso, "max")) {
+      if (b->armado || b->thr_act > 0 || b->sw_on) snprintf(m, sizeof m, "Desarma el motor antes de calibrar el ESC.");
+      else {
+        b->esc_cal = 1; b->t_esc_cal = ahora; ok = true;
+        snprintf(m, sizeof m, "Pulso MAXIMO (%d us). Conecta ahora la bateria del ESC y espera sus tonos de maximo.", ESC_MAX_US);
+      }
+    } else if (!strcmp(paso, "min")) {
+      if (b->esc_cal != 1) snprintf(m, sizeof m, "Primero envia el pulso maximo.");
+      else {
+        b->esc_cal = 2; b->t_esc_cal = ahora; ok = true;
+        snprintf(m, sizeof m, "Pulso MINIMO (%d us). Espera los tonos de confirmacion del ESC.", ESC_MIN_US);
+      }
+    } else {
+      b->esc_cal = 0; ok = true;
+      snprintf(m, sizeof m, "Calibracion del ESC terminada. Pulso en minimo.");
+    }
 
   } else if (!strcmp(op, "disarm")) {
     banco_parar(b, "");
@@ -588,6 +645,7 @@ static size_t http_config(banco_t *b, banco_arg_fn arg, void *c, char *out, size
   if (arg_f(arg, c, "imax", &v))  { if (v >= 0 && v <= 200) nc.imax = v; else err = "Corriente maxima fuera de rango (0 a 200 A)."; }
   if (arg_f(arg, c, "vmin", &v))  { if (v >= 0 && v <= 40) nc.vmin = v; else err = "Voltaje minimo fuera de rango (0 a 40 V)."; }
   if (arg_f(arg, c, "inv", &v))   nc.inv = v != 0;
+  if (arg_f(arg, c, "sin_i", &v)) nc.sin_i = v != 0;
   if (err) return resp(out, n, false, err);   /* todo o nada */
   b->cfg = nc;
   if (HOOK(b, cfg_guardar)) b->h->cfg_guardar(b->ctx, &b->cfg);

@@ -1,0 +1,45 @@
+{
+  "ulog": "log_248_2026-11-13-15-30-32.ulg",
+  "duracion_s": 4.7,
+  "FW_AIRSPD_STALL": 7.0,
+  "FW_AIRSPD_MIN": 10.0,
+  "vuelos": [],
+  "modos": [
+    {
+      "t_s": 0.0,
+      "modo": "MANUAL",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 3.7,
+      "modo": "MANUAL",
+      "armado": false,
+      "failsafe": false
+    }
+  ],
+  "rc": {
+    "perdido": false,
+    "tramas_perdidas": 0,
+    "tramas_totales": 51501
+  },
+  "bateria": {
+    "v_max": 16.26,
+    "v_min": 16.25,
+    "i_max_a": 0.6
+  },
+  "mensajes": [
+    {
+      "t_s": 0.0,
+      "nivel": 6,
+      "texto": "[commander] Armed by RC switch"
+    },
+    {
+      "t_s": 3.7,
+      "nivel": 6,
+      "texto": "[commander] Disarmed by RC switch"
+    }
+  ],
+  "alertas": [],
+  "veredicto": "sin vuelo (siempre en tierra)"
+}

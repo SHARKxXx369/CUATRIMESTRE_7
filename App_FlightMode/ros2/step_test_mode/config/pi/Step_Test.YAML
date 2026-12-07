@@ -11,7 +11,7 @@
         surface_doublet_half_duration_s: 1.0
         surface_doublet_recovery_s: 2.0
         actuator_baseline_timeout_s: 0.5
-        elevator_servo_index: 2
+        elevator_servo_index: 1   # Bixler: actuator_servos [0] alerón, [1] elevador, [2] timón (SITL rc_cessna usa 2)
         aileron_servo_index: -1
         rudder_servo_index: -1
         trim_airspeed_tolerance_mps: 0.5

@@ -1,0 +1,50 @@
+{
+  "ulog": "log_253_2026-11-13-15-33-56.ulg",
+  "duracion_s": 8.5,
+  "FW_AIRSPD_STALL": 7.0,
+  "FW_AIRSPD_MIN": 10.0,
+  "vuelos": [],
+  "modos": [
+    {
+      "t_s": 0.0,
+      "modo": "MANUAL",
+      "armado": true,
+      "failsafe": false
+    },
+    {
+      "t_s": 7.5,
+      "modo": "MANUAL",
+      "armado": false,
+      "failsafe": false
+    }
+  ],
+  "rc": {
+    "perdido": false,
+    "tramas_perdidas": 0,
+    "tramas_totales": 8479
+  },
+  "bateria": {
+    "v_max": 16.22,
+    "v_min": 16.18,
+    "i_max_a": 1.2
+  },
+  "mensajes": [
+    {
+      "t_s": 0.0,
+      "nivel": 6,
+      "texto": "[commander] Armed by RC switch"
+    },
+    {
+      "t_s": 7.5,
+      "nivel": 6,
+      "texto": "[commander] Disarmed by RC switch"
+    },
+    {
+      "t_s": 8.2,
+      "nivel": 4,
+      "texto": "[health_and_arming_checks] Preflight: not enough GPS Satellites"
+    }
+  ],
+  "alertas": [],
+  "veredicto": "sin vuelo (siempre en tierra)"
+}

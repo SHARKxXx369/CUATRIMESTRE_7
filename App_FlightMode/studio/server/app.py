@@ -28,7 +28,9 @@ from . import config, diagnostics, tmux
 from . import params as P
 from .config import expand, get_profile
 from .monitor import Monitor
-from .orchestrator import Orchestrator
+from .orchestrator import Orchestrator, PortBusy
+from .power import PowerMonitor
+from .px4logs import Downloader
 
 STATIC = config.STUDIO_DIR / "static"
 TOKEN_FILE = Path.home() / ".flightmode_studio_token"
@@ -36,6 +38,8 @@ TOKEN_FILE = Path.home() / ".flightmode_studio_token"
 app = FastAPI(title="FlightMode Studio")
 orch = Orchestrator()
 monitors: dict[str, Monitor] = {}  # uno por perfil
+power = PowerMonitor()             # alimentación de la Pi (vcgencmd); independiente de ROS
+px4dl = Downloader()               # ULogs de la Pixhawk por MAVLink (USB)
 
 
 def monitor_for(pid: str) -> Monitor:
@@ -151,7 +155,9 @@ async def status(pid: str):
     prof = profile_or_404(pid)
     terms = await asyncio.to_thread(orch.profile_status, pid)
     await _sync_monitor(prof, terms)
-    return {"terminals": terms, "monitor": monitor_for(pid).snapshot(), "state": current_state(prof)}
+    return {"terminals": terms, "monitor": monitor_for(pid).snapshot(), "state": current_state(prof),
+            "power": power.snapshot() if prof.get("power") else {"available": False},
+            "bench": diagnostics.bench_state(prof["vars"])}
 
 
 async def _monitor_supervisor() -> None:
@@ -169,9 +175,80 @@ async def _monitor_supervisor() -> None:
         await asyncio.sleep(3)
 
 
+def _power_log_path() -> Path | None:
+    """Registro de energía en records_dir del primer perfil con `power: true`."""
+    try:
+        for pid in config.load_profiles():
+            prof = get_profile(pid)
+            if prof.get("power"):
+                return expand(prof["vars"].get("records_dir", "~/flightmode_ensayos")) / "logs" / (
+                    time.strftime("%Y%m%d") + "_energia.log")
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+async def _power_supervisor() -> None:
+    """Bajo voltaje / throttling de la Pi cada 2 s, con o sin navegador (como el enlace)."""
+    if not power.available:
+        return
+    power.log_path = _power_log_path()
+    await power.boot_history()
+    while True:
+        try:
+            power.log_path = _power_log_path()   # cambia de archivo a medianoche
+            await power.sample()
+        except Exception:  # noqa: BLE001 - nunca detener el supervisor
+            pass
+        await asyncio.sleep(2)
+
+
 @app.on_event("startup")
 async def _start_supervisor() -> None:
     asyncio.create_task(_monitor_supervisor())
+    asyncio.create_task(_power_supervisor())
+
+
+# ---------------------------------------------------------------------------
+# Modo banco y hora del sistema
+
+
+@app.get("/api/bench/{pid}")
+def bench_get(pid: str):
+    return diagnostics.bench_state(profile_or_404(pid)["vars"])
+
+
+@app.put("/api/bench/{pid}")
+def bench_put(pid: str, body: dict = Body(...)):
+    return diagnostics.set_bench(profile_or_404(pid)["vars"], bool(body.get("active")))
+
+
+@app.get("/api/time")
+def time_get():
+    return {"epoch_ms": round(time.time() * 1000), "local": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
+
+
+@app.post("/api/time")
+async def time_set(body: dict = Body(...)):
+    """Pone la hora de la Pi con la del navegador (la Pi 5 no tiene RTC con batería ni NTP en campo).
+
+    Requiere una regla de sudoers sólo para `date -s` (studio/tools/permitir_hora.sh, una vez)."""
+    try:
+        target = float(body["epoch_ms"]) / 1000.0
+    except (KeyError, TypeError, ValueError):
+        raise HTTPException(400, "epoch_ms requerido")
+    before = time.time() - target
+    if abs(before) < 2.0:
+        return {"ok": True, "changed": False, "offset_s": round(before, 1)}
+    proc = await asyncio.create_subprocess_exec(
+        "sudo", "-n", "/usr/bin/date", "-s", f"@{target:.3f}",
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+    out, _ = await proc.communicate()
+    if proc.returncode != 0:
+        raise HTTPException(403, "No se pudo cambiar la hora (sudo pide contraseña). Ejecutar una vez en la Pi: "
+                                 "sudo bash ~/App_FlightMode/studio/tools/permitir_hora.sh  — detalle: "
+                                 + out.decode(errors="replace").strip()[-200:])
+    return {"ok": True, "changed": True, "offset_s": round(before, 1), "now": time.strftime("%Y-%m-%d %H:%M:%S %Z")}
 
 
 @app.post("/api/profile/{pid}/start")
@@ -207,6 +284,8 @@ async def term_action(pid: str, tid: str, action: str):
             orch.force_ready(term)
         else:
             raise HTTPException(400, f"Acción desconocida '{action}'")
+    except PortBusy as e:      # otro proceso tiene el UART (p. ej. un agente lanzado a mano)
+        raise HTTPException(409, str(e))
     except RuntimeError as e:  # tmux no pudo crear la sesión
         raise HTTPException(500, f"tmux: {e}")
     return {"ok": True}
@@ -430,9 +509,20 @@ def _new_ensayo(prof: dict, body: dict) -> Path:
     if path.exists():
         (d / path.name).write_bytes(path.read_bytes())
     checklist = body.get("checklist") or {}
+    # La Pi en campo no tiene hora fiable (sin RTC con batería ni NTP): se guarda también la del
+    # navegador (teléfono/laptop) y el desfase, para fechar el ensayo aunque el reloj de la Pi esté mal.
+    clock = []
+    try:
+        b_ms = float(body["browser_epoch_ms"])
+        off = time.time() - b_ms / 1000.0
+        clock = [f"fecha_navegador: {body.get('browser_time') or time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(b_ms / 1000))}",
+                 f"desfase_reloj_pi_s: {off:+.1f}" + ("  (reloj de la Pi desfasado: usar fecha_navegador)" if abs(off) > 60 else "")]
+    except (KeyError, TypeError, ValueError):
+        pass
     lines = [
         f"ensayo: {d.name}",
         f"fecha: {time.strftime('%Y-%m-%d %H:%M:%S %Z')}",
+        *clock,
         f"host: {socket.gethostname()}",
         f"perfil: {pid} ({prof.get('title', '')})",
         f"estado_nodo: {current_state(prof) or 'desconocido'}",
@@ -493,7 +583,87 @@ def _ensayo_or_404(prof: dict, name: str) -> Path:
 def ulogs_list(pid: str):
     prof = profile_or_404(pid)
     root = _ulog_root(prof)
-    return {"dir": str(root), "exists": root.is_dir(), "ulogs": _ulog_tools().list_ulogs(root)[:200]}
+    items = _ulog_tools().list_ulogs(root)[:200]
+    tdir = root / "triage"
+    for it in items:
+        j = tdir / (Path(it["name"]).stem + ".json")
+        if j.exists():
+            try:
+                t = json.loads(j.read_text(encoding="utf-8"))
+                it["triage"] = {"veredicto": t.get("veredicto"), "alertas": len(t.get("alertas") or [])}
+            except (OSError, ValueError):
+                pass
+    return {"dir": str(root), "exists": root.is_dir(), "ulogs": items}
+
+
+# ---- revisión rápida del vuelo (triage) ------------------------------------
+_triage_lock = asyncio.Lock()
+
+
+def _run_triage(prof: dict, src: Path) -> dict:
+    from . import triage as TR
+    return TR.triage(src, _ulog_root(prof) / "triage")
+
+
+@app.post("/api/ulogs/{pid}/triage")
+async def ulogs_triage(pid: str, body: dict = Body(...)):
+    prof = profile_or_404(pid)
+    src = _inside(_ulog_root(prof), body.get("ulog") or "")
+    if not src.is_file() or src.suffix != ".ulg":
+        raise HTTPException(404, "ULog no encontrado")
+    if _triage_lock.locked() or _process_lock.locked():
+        raise HTTPException(409, "Ya hay un ULog en proceso; espera a que termine")
+    async with _triage_lock:
+        try:
+            return await asyncio.to_thread(_run_triage, prof, src)
+        except Exception as e:  # noqa: BLE001 - ULog truncado, tópicos ausentes…
+            raise HTTPException(500, f"Error revisando {src.name}: {type(e).__name__}: {e}")
+
+
+@app.get("/api/ulogs/{pid}/triage/{name}")
+def ulogs_triage_file(pid: str, name: str):
+    prof = profile_or_404(pid)
+    p = _inside(_ulog_root(prof) / "triage", name)
+    if not p.is_file() or p.suffix not in (".json", ".png"):
+        raise HTTPException(404, "Revisión no encontrada")
+    return FileResponse(p)
+
+
+# ---- ULogs directamente de la Pixhawk (MAVLink por USB) --------------------
+@app.get("/api/px4logs/{pid}")
+def px4logs_state(pid: str):
+    profile_or_404(pid)
+    return px4dl.state
+
+
+@app.post("/api/px4logs/{pid}/list")
+def px4logs_list(pid: str):
+    prof = profile_or_404(pid)
+    try:
+        px4dl.start_list(prof["vars"].get("mavlink_dev"))
+    except RuntimeError as e:
+        raise HTTPException(409, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/px4logs/{pid}/download")
+def px4logs_download(pid: str, body: dict = Body(...)):
+    prof = profile_or_404(pid)
+    ids = [int(x) for x in body.get("ids") or []]
+    if not ids:
+        raise HTTPException(400, "ids requerido")
+    out = _ulog_root(prof) / "pixhawk"
+
+    def after(path: Path) -> None:   # revisión automática de cada log descargado
+        try:
+            _run_triage(prof, path)
+        except Exception:  # noqa: BLE001 - la descarga ya quedó guardada
+            pass
+    try:
+        px4dl.start_download(prof["vars"].get("mavlink_dev"), ids, out, after if body.get("triage", True) else None)
+    except RuntimeError as e:
+        raise HTTPException(409, str(e))
+    return {"ok": True, "dir": str(out)}
 
 
 @app.post("/api/ulogs/{pid}/upload")

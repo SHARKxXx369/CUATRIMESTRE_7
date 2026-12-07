@@ -1,0 +1,10 @@
+# Generado al configurar Graphify: excluye artefactos de compilacion y dependencias
+build/
+build_*/
+managed_components/
+.pio/
+.venv/
+venv/
+__pycache__/
+node_modules/
+_to_delete/
