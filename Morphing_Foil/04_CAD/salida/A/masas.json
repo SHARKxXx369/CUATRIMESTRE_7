@@ -1,0 +1,29 @@
+{
+  "masas": {
+    "ala_rigida": {
+      "volumen_cm3": 1349.8,
+      "area_cm2": 2647.5,
+      "masa_g_impresa_LWPLA": 111.7,
+      "nota": "cáscara de 0.45 mm de LW-PLA espumado (0.75 g/cm³) + 25 % de costillas internas"
+    },
+    "espina_aleron": {
+      "volumen_cm3": 20.29,
+      "masa_g_PETG": 25.8,
+      "masa_g_PETG_con_ventanas": 18.8
+    },
+    "piel_aleron": {
+      "volumen_cm3": 9.51,
+      "masa_g_silicon": 10.9
+    },
+    "carretes_aleron": {
+      "volumen_cm3": 0.59,
+      "masa_g_PETG": 0.8
+    }
+  },
+  "segmentos": {
+    "aleron": {
+      "larguerillos": 10,
+      "longitud_morfante_raiz_mm": 79.5
+    }
+  }
+}

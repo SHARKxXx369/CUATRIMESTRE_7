@@ -1,0 +1,378 @@
+% Reporte Técnico de Inspección – Armfield CM14 (UNAQ)
+% Compilar con: pdflatex Reporte_Tecnico_Inspeccion_CM14.tex (dos veces)
+\documentclass[11pt,letterpaper]{article}
+
+% ---------- Paquetes ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2.8cm,headheight=38pt]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{tabularx,booktabs,array,xltabular}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{tikz}
+\usepackage[section]{placeins}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={.},group-separator={,}}
+\usepackage{hyperref}
+
+% ---------- Colores institucionales UNAQ ----------
+\definecolor{unaqazul}{HTML}{003B71}     % azul marino institucional
+\definecolor{unaqmedio}{HTML}{0067B1}    % azul medio
+\definecolor{unaqclaro}{HTML}{4A9FD8}    % azul claro
+\definecolor{unaqfondo}{HTML}{E6F0FA}    % azul muy claro (fondos)
+\definecolor{unaqgris}{HTML}{5A6570}
+
+\hypersetup{colorlinks=true,linkcolor=unaqmedio,urlcolor=unaqmedio,
+  pdftitle={Reporte Técnico de Inspección – Armfield CM14},
+  pdfauthor={Duarte Sánchez, Flores López, Torres – UNAQ}}
+
+% ---------- Títulos de sección ----------
+\titleformat{\section}{\large\bfseries\color{unaqazul}}
+  {\colorbox{unaqazul}{\textcolor{white}{\makebox[1.6em]{\thesection}}}}{0.6em}{\MakeUppercase}
+  [{\color{unaqclaro}\titlerule[1.2pt]}]
+\titleformat{\subsection}{\normalsize\bfseries\color{unaqmedio}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{unaqgris}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+
+% ---------- Encabezado y pie ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[height=26pt]{img/logo_unaq.png}}
+\fancyhead[R]{\small\color{unaqazul}\textbf{Reporte Técnico – Armfield CM14}\\
+  \color{unaqgris}N/S 024930-001 \textbar{} Ticket Armfield 14310}
+\fancyfoot[L]{\footnotesize\color{unaqgris}Universidad Aeronáutica en Querétaro}
+\fancyfoot[R]{\footnotesize\color{unaqgris}Página \thepage\ de \pageref{LastPage}}
+\renewcommand{\headrule}{{\color{unaqazul}\hrule height 1.2pt}}
+\renewcommand{\footrule}{{\color{unaqclaro}\hrule height 0.6pt}}
+\renewcommand{\footrulewidth}{0.6pt}
+
+% ---------- Tablas ----------
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.35}
+\newcommand{\thead}[1]{\textcolor{white}{\textbf{#1}}}
+\newcommand{\headrow}{\rowcolor{unaqazul}}
+\newcommand{\zebra}{\rowcolors{2}{unaqfondo}{white}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlist[itemize]{label=\textcolor{unaqmedio}{\small$\blacksquare$}}
+
+% Caja destacada
+\newtcolorbox{destacado}[1][]{colback=unaqfondo,colframe=unaqmedio,
+  boxrule=0.8pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+
+% Marcador de fotografía
+\newcommand{\fotopendiente}[2]{%
+  \begin{figure}[htbp]\centering
+  \begin{tcolorbox}[width=0.8\textwidth,height=5.5cm,valign=center,halign=center,
+    colback=white,colframe=unaqclaro,boxrule=0.8pt,arc=2pt,
+    borderline={0.4pt}{2pt}{unaqclaro,dashed}]
+    \color{unaqgris}\itshape [~#2~]
+  \end{tcolorbox}
+  \caption{#1}
+  \end{figure}}
+
+\begin{document}
+
+% =====================================================================
+% PORTADA
+% =====================================================================
+\begin{titlepage}
+\setlength{\parskip}{0pt}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[unaqazul] (current page.north west) rectangle ([yshift=-4.2cm]current page.north east);
+  \fill[unaqmedio] ([yshift=-4.2cm]current page.north west) rectangle ([yshift=-4.5cm]current page.north east);
+  \fill[unaqazul] (current page.south west) rectangle ([yshift=1.4cm]current page.south east);
+  \node[anchor=west,fill=white,rounded corners=3pt,inner sep=6pt]
+    at ([xshift=2.2cm,yshift=-2.1cm]current page.north west)
+    {\includegraphics[height=2.2cm]{img/logo_unaq.png}};
+  \node[anchor=east,text=white,align=right,font=\bfseries\large]
+    at ([xshift=-2.2cm,yshift=-1.8cm]current page.north east)
+    {UNIVERSIDAD AERONÁUTICA\\EN QUERÉTARO};
+  \node[anchor=east,text=unaqfondo,align=right,font=\small]
+    at ([xshift=-2.2cm,yshift=-3.0cm]current page.north east)
+    {Dirección de Carrera – Técnico Superior Universitario\\en Programación y Sistemas de Aeronaves};
+  \node[text=white,font=\footnotesize]
+    at ([yshift=0.7cm]current page.south)
+    {Documento preparado para el seguimiento de Estadías Profesionales – UNAQ};
+\end{tikzpicture}
+
+\vspace*{3.4cm}
+{\color{unaqmedio}\rule{\linewidth}{1.5pt}}\\[8pt]
+{\color{unaqazul}\fontsize{22}{27}\selectfont\bfseries Reporte Técnico de Laboratorio\\[2pt]
+e Inspección de Consola y Motor\par}
+\vspace{6pt}
+{\color{unaqgris}\large Evaluación, Diagnóstico Eléctrico y Revisión Operativa del Motor\\
+Armfield CM14 (``Microturbina'')\par}
+{\color{unaqmedio}\rule{\linewidth}{1.5pt}}
+
+\vspace{0.6cm}
+\begin{tcolorbox}[colback=unaqfondo,colframe=unaqazul,boxrule=0pt,leftrule=4pt,arc=0pt,left=10pt]
+\begin{tabularx}{\linewidth}{@{}>{\leavevmode\bfseries\color{unaqazul}}p{5.2cm}Y@{}}
+Equipo & Módulo de prueba de turbina de gas Armfield CM14 \\
+Número de Serie / Inventario & \texttt{024930-001} \\
+Asignatura / Contexto & Trabajo de Estadías TSU en Programación y Sistemas de Aeronaves \\
+Responsable en la empresa (superior directo) & Dr. Antonio de Jesús Flores Moreno \\
+Asesora académica de estadías & Dra. Angélica María Benítez Castro \\
+Lugar de Realización & Laboratorio de Máquinas Calientes y Laboratorio de Aerodinámica (Taller de Estadías) – UNAQ \\
+Referencia con el fabricante & Ticket Armfield Limited No.\ \texttt{14310} \\
+Fecha de Emisión & Noviembre de 2026 \\
+\end{tabularx}
+\end{tcolorbox}
+
+\vspace{0.5cm}
+{\color{unaqazul}\bfseries\large Integrantes}\\[4pt]
+\begin{tabularx}{\linewidth}{>{\bfseries}YY}
+\headrow \thead{Nombre Completo} & \thead{Programa Educativo} \\
+\rowcolor{unaqfondo} César Alejandro Duarte Sánchez & TSU en Programación y Sistemas de Aeronaves \\
+Alejandro Flores López & TSU en Programación y Sistemas de Aeronaves \\
+\rowcolor{unaqfondo} Ruben Torres & TSU en Programación y Sistemas de Aeronaves \\
+\end{tabularx}
+\end{titlepage}
+
+% =====================================================================
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Resumen Ejecutivo}
+
+El presente documento detalla las actividades de revisión, inspección física, evaluación de software y diagnóstico de fallas eléctricas realizadas sobre el módulo de prueba de turbina de gas Armfield CM14 (N/S: \texttt{024930-001}). Esta intervención forma parte del trabajo de estadías del programa de TSU en Programación y Sistemas de Aeronaves, bajo la supervisión del Dr. Antonio de Jesús Flores Moreno.
+
+A partir de la notificación previa de que el equipo se encontraba ``casi listo para operar'' (a pesar de contar con un historial de mantenimientos no documentados por personal ajeno), se procedió a la instalación del software oficial \emph{CM14 Gas Turbine Engine}. Para lograr la comunicación, fue indispensable descargar un controlador específico y habilitar parámetros de compatibilidad de controladores en la BIOS/UEFI del equipo de cómputo de prueba.
+
+Durante las pruebas iniciales, el conjunto mecánico y las placas de circuito impreso (PCB) mostraron un excelente estado visual, sin evidencia de quemaduras, sulfatación o degradación por sobrecalentamiento. Sin embargo, ante la presencia de lecturas erráticas en la celda de carga y la imposibilidad de iniciar la secuencia de arranque, se realizó un diagnóstico exhaustivo en la consola de control.
+
+El diagnóstico eléctrico aisló un cortocircuito en la línea principal. Se evaluó una fuente simétrica secundaria (\SI{\pm12}{V}) que operaba correctamente, mientras que la fuente principal de \SIrange{0}{12}{V} presentaba una caída severa de tensión (\SIrange{1.5}{2.5}{V}). Aunque el capacitor electrolítico de \SI{10000}{\micro F}/\SI{35}{V} provocaba un transitorio de cortocircuito en $t=0$ por la falta de un circuito de precarga (\emph{Soft-Start}), el fallo definitivo reapareció al conectar las líneas \emph{Power} y \emph{Signal} de la Unidad de Control Electrónico (ECU).
+
+Partiendo del criterio OEM de Armfield, se concluye que este fallo de potencia es el resultado de intervenciones de mantenimiento anteriores no documentadas (``manipulación ajena''). Debido a restricciones físicas de diseño (tornillos ocultos de fábrica y caja concentradora sellada), se determinó suspender la intervención interna para salvaguardar la integridad estructural de los módulos.
+
+\begin{destacado}
+\textbf{\color{unaqazul}Respuesta del fabricante.} Posteriormente se levantó un reporte de falla directamente con Armfield Limited (ticket \texttt{14310}). Armfield confirmó que \textbf{la ECU no se suministra como unidad individual}: el fabricante del motor (AMT) exige la devolución de la turbina completa con su interfaz para investigarla y programar la ECU de acuerdo con el motor. El costo máximo estimado del \emph{overhaul} es de \textbf{\pounds5,900 + flete}, con un tiempo de servicio de \textbf{8 a 9 semanas} a partir de la recepción en las instalaciones de Armfield.
+\end{destacado}
+
+% =====================================================================
+\section{Antecedentes y Contexto Operativo}
+
+\subsection{Estado General del Equipo}
+El banco Armfield CM14 ha sido sujeto a intervenciones previas de mantenimiento por personal y periodos no registrados en la bitácora oficial del laboratorio. Durante la inspección visual inicial en el \textbf{Laboratorio de Máquinas Calientes}, \textbf{el conjunto mecánico del motor y las placas de circuito impreso (PCB) visibles presentaron un estado general óptimo}, libres de suciedad, corrosión o marcas térmicas. Posteriormente, el equipo fue trasladado al \textbf{Laboratorio de Aerodinámica}, espacio que funge como taller para los proyectos de estadías.
+
+\subsection{Objetivos de la Inspección}
+\begin{enumerate}[label=\textcolor{unaqmedio}{\bfseries\arabic*.}]
+  \item Validar la conectividad y recepción de datos con la interfaz oficial \emph{CM14 Gas Turbine Engine}.
+  \item Ejecutar la secuencia de arranque del motor bajo listas de verificación de seguridad.
+  \item Diagnosticar causas raíz del fallo de arranque y lecturas anómalas en sensores.
+  \item Aislar fallas eléctricas en la consola de control, ECU y arneses de interconexión.
+  \item Determinar la factibilidad técnica y reparabilidad del sistema a nivel componente.
+\end{enumerate}
+
+% =====================================================================
+\section{Procedimiento y Metodología de Pruebas}
+
+\subsection{Normas de Seguridad y Protocolos en Laboratorio}
+Previo a cualquier manipulación en la consola destapada o en el arnés de sensores, se establecieron estrictas medidas de seguridad industrial y eléctrica:
+\begin{itemize}
+  \item \textbf{Verificación de Ausencia de Tensión:} Desconexión de la línea principal de \SI{127}{V}~AC antes de manipular conectores internos, verificada con multímetro digital.
+  \item \textbf{Descarga Segura:} Confirmación de descarga de capacitores electrolíticos de alta capacidad antes de su manipulación manual.
+  \item \textbf{Uso de EPP:} Uso de equipo de protección personal durante las pruebas de energización con el chasis expuesto en el banco de trabajo.
+\end{itemize}
+
+\subsection{Secuencia Metodológica}
+
+\subsubsection{Interfaz de Software y Configuración de TI}
+\begin{itemize}
+  \item \textbf{Configuración de Comunicación USB:} Para establecer la comunicación de telemetría entre la consola y la PC, se identificó que el sistema requiere la descarga de un controlador (driver) especial de comunicación USB.
+  \item \textbf{Ajuste en BIOS/UEFI:} Fue necesario acceder a la configuración de la \textbf{BIOS/UEFI} de la computadora para habilitar la compatibilidad de controladores no firmados / heredados, logrando el enlace de datos con la interfaz de Armfield.
+  \item \textbf{Sensores de Temperatura:} Los \textbf{termopares ($T_1$–$T_5$)} registraron valores térmicos estables y coherentes con la temperatura ambiente.
+  \item \textbf{Celda de Carga / Empuje ($F$):} Presentó lecturas anómalas e inestables en pantalla, sugiriendo una falla en el cableado o la necesidad de una recalibración profunda del puente de Wheatstone.
+\end{itemize}
+
+\subsubsection{Inspección Mecánica}
+Se identificó un desgaste mecánico relevante: un \textbf{O-ring degradado (medidas verificadas: \SI{9.5}{cm} de diámetro externo y \SI{3}{mm} de grosor/sección transversal)} ubicado en la toma de aire (\emph{inlet}). Su función es sujetar el anillo instrumentado con la toma de presión estática de entrada; su desgaste compromete la estanqueidad y lectura del sensor.
+
+\subsubsection{Intento de Puesta en Marcha}
+Se ejecutó la lista de verificación de arranque estándar mediante el software, resultando inerte. No se registró activación de la marcha eléctrica ni del sistema de suministro de combustible.
+
+\subsubsection{Diagnóstico Eléctrico Interno de Consola}
+Al retirar la tapa protectora de la consola energizada a \SI{127}{V}~AC, se evaluaron los módulos de potencia:
+\begin{enumerate}[label=\textcolor{unaqmedio}{\bfseries\arabic*.}]
+  \item \textbf{Fuente Simétrica Secundaria:} Se midieron las terminales de \SI{-12}{V}, COM y \SI{+12}{V}. Los voltajes resultaron nominales y el circuito operaba en perfecto estado.
+  \item \textbf{Fuente Principal (\SIrange{0}{12}{V}):} Presentó parpadeo constante en su LED indicador y el ventilador interno se mantenía inactivo. Las mediciones con multímetro mostraron caídas de tensión entre \SI{1.5}{V} y \SI{2.5}{V}, confirmando que la fuente entraba en modo de autoprotección por sobrecorriente.
+\end{enumerate}
+
+\subsubsection{Análisis de Transitorios y Aislamiento de la ECU}
+\begin{itemize}
+  \item Se aisló un capacitor de \SI{10000}{\micro F}/\SI{35}{V} conectado directamente a la salida de \SIrange{0}{12}{V}. Debido a su comportamiento analítico ($R \approx \SI{0}{\ohm}$ en $t=0$), este componente absorbe una corriente pico (\emph{inrush current}) masiva.
+  \item Al desconectarlo, la fuente logró encender. Las pruebas individuales al capacitor confirmaron que se encuentra en correcto estado operativo.
+  \item Se reconectaron progresivamente los periféricos (5 termopares, sensores de presión, USB, Data Terminal) \textbf{sin} el capacitor. El cortocircuito reapareció de forma inmediata al insertar las líneas de energía (\textbf{Power}) o de señal (\textbf{Signal}) provenientes de la ECU.
+\end{itemize}
+
+\subsubsection{Criterio de Paro Técnico}
+La carcasa de la ECU cuenta con tornillos ocultos de fábrica y la caja concentradora de señales está sellada. Ante el riesgo de destrucción mecánica del chasis o daño irreversible de componentes SMD, se determinó suspender la intervención invasiva.
+
+% =====================================================================
+\section{Tabla de Resultados y Hallazgos Diagnosticados}
+
+{\small\zebra
+\begin{xltabular}{\linewidth}{>{\bfseries}p{3.1cm}C{2.1cm}YY}
+\headrow \thead{Módulo / Componente} & \thead{Estado} & \thead{Diagnóstico / Hallazgo} & \thead{Acción / Estado Final} \\
+\endhead
+Estructura y PCBs & Óptimo & Inspección visual limpia, libre de suciedad, corrosión o sobrecalentamiento. & Validado sin observaciones. \\
+Comunicación PC & Operativo & Requiere driver especial y ajuste de compatibilidad en BIOS/UEFI. & Enlace de datos USB exitoso. \\
+O-ring del \emph{inlet} & Desgastado & No sujeta la toma de presión. D.E.\ \SI{9.5}{cm} $\times$ \SI{3}{mm}. & Requiere reemplazo mecánico. \\
+Termopares ($T_1$–$T_5$) & Correcto & Lecturas estables en software dentro del rango ambiente. & Validados. \\
+Celda de Carga & Anómalo & Lecturas erráticas e inestables en el dashboard del software. & Requiere calibración / revisión de puente. \\
+Fuente Simétrica & Correcto & Entrega \SI{-12}{V}, COM y \SI{+12}{V} estables. & Validada. \\
+Fuente Consola (\SIrange{0}{12}{V}) & Protegida & Caída a \SIrange{1.5}{2.5}{V} por corto franco en la ECU. & Operativa sin carga de la ECU. \\
+Capacitor \SI{10000}{\micro F} & Funcional & Transitorio esperado en $t=0$. Topología alterada sin precarga. & Desconectado temporalmente. \\
+Líneas \emph{Power / Signal} & Defectuosas & Provocan cortocircuito franco en los semiconductores de la ECU. & Causantes del fallo aisladas. \\
+\end{xltabular}}
+
+% =====================================================================
+\section{Análisis Técnico y Causa Raíz}
+
+\subsection{Arquitectura de Distribución Eléctrica Diagnosticada}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 1.0cm, font=\small,
+  blk/.style={draw=unaqazul,fill=unaqfondo,thick,rounded corners=2pt,align=center,minimum height=1cm,text width=2.6cm},
+  bad/.style={blk,draw=red!70!black,fill=red!8},
+  mod/.style={blk,draw=orange!80!black,fill=orange!10},
+  arr/.style={-{Stealth[length=2.5mm]},thick,color=unaqmedio}]
+  \node[blk] (red) {Red\\\SI{127}{V} AC};
+  \node[blk,right=of red] (fuente) {Fuente Principal\\\SIrange{0}{12}{V} DC};
+  \node[bad,right=1.6cm of fuente,yshift=0.9cm] (ecu) {ECU Motor CM14\\\textbf{corto interno}};
+  \node[bad,right=1.6cm of fuente,yshift=-0.9cm] (caja) {Caja de Señales\\\textbf{corto interno}};
+  \node[mod,below=1.3cm of fuente] (cap) {Capacitor \SI{10000}{\micro F}\\sin precarga\\\footnotesize(modificación)};
+  \draw[arr] (red) -- (fuente);
+  \draw[arr] (fuente.east) -- ++(0.6,0) |- node[pos=0.75,above,font=\scriptsize]{POWER} (ecu.west);
+  \draw[arr] (fuente.east) -- ++(0.6,0) |- node[pos=0.75,below,font=\scriptsize]{SIGNAL} (caja.west);
+  \draw[arr,dashed,color=orange!80!black] (fuente) -- (cap);
+\end{tikzpicture}
+\caption{Arquitectura de distribución eléctrica de la consola y ubicación de las fallas.}
+\end{figure}
+
+\subsection{Evaluación de Causa Raíz (Criterio OEM vs.\ Manipulación Previa)}
+Tomando como base que \textbf{Armfield Ltd.} es un fabricante internacional sujeto a estándares ISO de ingeniería, el diseño original de fábrica no incluiría un capacitor de \SI{10000}{\micro F} conectado en directo a una fuente regulada sin un circuito de límite de corriente (\emph{Soft-Start}).
+
+Por consiguiente, el origen del fallo se atribuye a \textbf{intervenciones de mantenimiento no documentadas realizadas en el pasado por personal ajeno}:
+\begin{enumerate}[label=\textcolor{unaqmedio}{\bfseries\arabic*.}]
+  \item \textbf{Alteración del Cableado:} Se modificó la tarjeta reguladora original y se conectó el capacitor directamente a la fuente para filtrar la tensión de forma empírica.
+  \item \textbf{Sobretensión o Polaridad Invertida:} Durante dicha intervención ajena, se energizaron erróneamente las líneas de la ECU, quemando sus diodos de protección o reguladores internos.
+  \item \textbf{Pico de Corriente (\emph{Inrush Current}):} La falta de resistencia de precarga sometió a los componentes a picos masivos de corriente en cada encendido, acelerando la falla de la ECU.
+\end{enumerate}
+
+\subsection{Matriz de Viabilidad y Factibilidad de Reparación}
+
+{\small\zebra
+\begin{tabularx}{\linewidth}{>{\bfseries}p{3.4cm}C{3.0cm}Y}
+\headrow \thead{Módulo del Banco} & \thead{Reparabilidad} & \thead{Justificación Técnica} \\
+O-ring del \emph{inlet} & Alta (Mecánica) & Reemplazo directo con junta tórica de \SI{9.5}{cm} D.E.\ $\times$ \SI{3}{mm}. \\
+Software y PC & Alta (Sistemas) & Documentación del ajuste de BIOS/UEFI y controladores USB para futuros usuarios. \\
+Consola y Fuentes & Alta (Electrónica) & Corrección de cableado y adición de un limitador de corriente \emph{Soft-Start}. \\
+Celda de Carga & Media & Calibración por software o revisión del cableado del puente de medición. \\
+Tarjeta ECU y Caja & Nula (Restringida) & Ensamble sellado (OEM). La apertura forzosa destruye el chasis y la garantía. Confirmado por Armfield: solo se atiende mediante devolución de la turbina completa. \\
+\end{tabularx}}
+
+% =====================================================================
+\section{Seguimiento con el Fabricante (Armfield Limited)}
+
+\subsection{Cronología de la Comunicación (Ticket \texttt{14310})}
+
+{\small\zebra
+\begin{xltabular}{\linewidth}{>{\bfseries}p{1.5cm}p{3.6cm}Y}
+\headrow \thead{Fecha} & \thead{Remitente} & \thead{Contenido} \\
+\endhead
+22 oct & César A. Duarte Sánchez (UNAQ) & Reporte de falla: corto interno permanente en la ECU / caja concentradora que lleva a la fuente principal a autoprotección. Se solicitó disponibilidad y cotización de una ECU de reemplazo, confirmación de si se admite reparación a nivel componente y tiempo estimado de entrega. \\
+23 oct & Katrina Clayton (Armfield Support) & Acuse de recibo; el ticket se asigna al especialista técnico John Quirk. \\
+26 oct & John Quirk (Armfield Support) & La ECU \textbf{no se vende por separado}. AMT requiere la turbina completa para investigarla y programar la ECU. Por la antigüedad del equipo ($\sim$15 años) recomienda un \emph{overhaul}. La CM14 ya fue retirada del catálogo, aunque se mantiene el soporte posventa. Para continuar se requiere emitir un \textbf{Returns Form}. \\
+28 oct & César A. Duarte Sánchez (UNAQ) & Se solicita emitir el Returns Form para evaluar logística, trámite aduanal y costos con el comité académico, y se pide un rango estimado de costo y tiempo de reparación antes de enviar el equipo desde México. \\
+29 oct & John Quirk (Armfield Support) & Referencia de costos y tiempos (ver sección~\ref{sec:costos}). \\
+3 nov & César A. Duarte Sánchez (UNAQ) & Reenvío del hilo a la asesora académica (Dra. Benítez Castro), al responsable (Dr. Flores Moreno) y a los integrantes del equipo. \\
+\end{xltabular}}
+
+\subsection{Estimación de Costos y Tiempos Proporcionada por Armfield}\label{sec:costos}
+
+{\small
+\begin{tabularx}{\linewidth}{YC{2.8cm}Y}
+\headrow \thead{Concepto} & \thead{Valor} & \thead{Observación} \\
+Caso de referencia AMT (turbina con ECU destruida por manipulación eléctrica) & \pounds3,800 & Inspección completa y reconstrucción por el fabricante. \\
+\rowcolor{unaqfondo} Marcha eléctrica nueva (no incluida en el caso anterior) & \pounds2,062 & Solo si se requiere su sustitución. \\
+\rowcolor{unaqazul!15} \textbf{Costo máximo potencial para la unidad UNAQ} & \textbf{\pounds5,900 + flete} & Unidad de arranque por propano, con al menos 12–13 años de antigüedad. \\
+\rowcolor{unaqazul!15} \textbf{Tiempo de servicio} & \textbf{8 – 9 semanas} & A partir de la recepción del equipo en Armfield; no incluye traslado ni trámite aduanal. \\
+\end{tabularx}}
+
+\subsection{Implicaciones para el Proyecto}
+\begin{itemize}
+  \item \textbf{No es posible sustituir solo la ECU.} El fabricante necesita la turbina completa con su interfaz, porque la ECU se programa para el motor específico.
+  \item \textbf{Criterio de paro validado.} El fabricante confirma que la ECU no es un módulo que se repare en sitio, lo que respalda la decisión de no abrir el ensamble sellado (sección~3.2.6).
+  \item \textbf{Vía directa con Armfield.} La gestión se llevó a cabo directamente con Armfield Limited, por lo que la cotización de una ECU de reemplazo vía representante local ya no aplica.
+  \item \textbf{Decisión institucional.} El envío al Reino Unido implica costos de flete, trámite aduanal de exportación e importación temporal, y la ausencia del equipo durante al menos 2 a 3 meses. Debe evaluarlo el comité académico de la UNAQ.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusiones y Recomendaciones}
+
+\subsection{Conclusiones}
+\begin{itemize}
+  \item \textbf{Falla Crítica Aislada:} La microturbina no arranca debido a un cortocircuito interno permanente en la ECU, lo que fuerza a la fuente principal a entrar en autoprotección (\SIrange{1.5}{2.5}{V}).
+  \item \textbf{Causa Raíz Identificada:} El cortocircuito es consecuencia directa de modificaciones no documentadas en el cableado interno durante mantenimientos ajenos previos.
+  \item \textbf{Estado Físico y de Sistemas:} A excepción de la ECU, las PCBs, fuentes secundarias, termopares, estructura mecánica y el enlace de software operan bajo parámetros nominales.
+  \item \textbf{Criterio de Ingeniería:} Se tomó la decisión correcta al detener el desensamble frente a módulos sellados de fábrica, salvaguardando el equipo de daños mecánicos irreversibles. El fabricante confirmó posteriormente que la ECU solo se atiende con la devolución de la turbina completa.
+  \item \textbf{Ruta de Reparación Definida:} La única vía oficial para restablecer la operación es un \emph{overhaul} realizado por AMT a través de Armfield, con un costo máximo estimado de \pounds5,900 + flete y un tiempo de servicio de 8 a 9 semanas.
+\end{itemize}
+
+\subsection{Recomendaciones a la Asesora Académica y al Responsable (Siguientes Pasos)}
+\begin{enumerate}[label=\textcolor{unaqmedio}{\bfseries\arabic*.}]
+  \item \textbf{Adquisición de Insumos:} Adquirir un O-ring de \SI{9.5}{cm} de diámetro externo y \SI{3}{mm} de grosor en fluoroelastómero (Viton) resistente a temperatura y combustibles.
+  \item \textbf{Restauración de Cableado:} Previo a conectar una ECU nueva o reparada por el proveedor, es indispensable restaurar el diagrama original de la consola o instalar un circuito \emph{Soft-Start}.
+  \item \textbf{Instructivo de TI:} Elaborar una bitácora detallada con los pasos para la instalación de controladores y la configuración de compatibilidad en BIOS/UEFI.
+  \item \textbf{Decisión sobre el Overhaul:} Presentar al comité académico la estimación de Armfield (\pounds5,900 + flete, de 8 a 9 semanas de servicio) para decidir si se envía la turbina completa con su interfaz al fabricante.
+  \item \textbf{Returns Form:} De aprobarse, recibir y completar el Returns Form del ticket \texttt{14310} y coordinar con el área correspondiente de la UNAQ el embalaje, el flete internacional y el trámite aduanal de exportación temporal.
+  \item \textbf{Vigencia del Ticket:} Armfield cierra automáticamente los tickets sin respuesta en 7 días; después hay 28 días para reabrirlos. Conviene responder dentro de ese plazo, aunque sea solo para indicar que la decisión está en evaluación.
+\end{enumerate}
+
+% =====================================================================
+\section{Firmas de Conformidad y Responsabilidad}
+
+\vspace{1.5cm}
+\newcommand{\firma}[3]{%
+  \begin{minipage}[t]{0.45\linewidth}\centering
+  {\color{unaqazul}\rule{0.9\linewidth}{0.8pt}}\\[2pt]
+  \textbf{#1}\\{\small\color{unaqgris}#2}\\{\small\color{unaqgris}#3}
+  \end{minipage}}
+\noindent
+\firma{César Alejandro Duarte Sánchez}{Integrante del equipo}{TSU en Programación y Sistemas de Aeronaves}\hfill
+\firma{Alejandro Flores López}{Integrante del equipo}{TSU en Programación y Sistemas de Aeronaves}
+
+\vspace{2.2cm}\noindent
+\firma{Ruben Torres}{Integrante del equipo}{TSU en Programación y Sistemas de Aeronaves}\hfill
+\firma{Vo.Bo.\ Dr.\ Antonio de Jesús Flores Moreno}{Responsable en la empresa (superior directo) / Laboratorios}{UNAQ}
+
+% =====================================================================
+\newpage
+\section{Anexos}
+
+\subsection{Correspondencia con el Fabricante}
+\textbf{Anexo A:} Hilo de correo \emph{``[Armfield Limited] 14310 Re: Log a Fault or Functionality Query with Your Armfield Hardware Product''} (22 oct – 3 nov 2026), cuyo resumen se presenta en la sección~6.
+
+\subsection{Registro Fotográfico}
+\fotopendiente{Interior de la consola de control mostrando la fuente secundaria de \SI{\pm12}{V} y la fuente principal de \SIrange{0}{12}{V}.}{Insertar fotografía del interior de la consola}
+\fotopendiente{Vista de la ECU sellada detallando los tornillos ocultos de fábrica.}{Insertar fotografía de la ECU y caja concentradora}
+\fotopendiente{Detalle del O-ring desgastado en el \emph{inlet} (\SI{9.5}{cm} $\times$ \SI{3}{mm}).}{Insertar fotografía del O-ring}
+
+\end{document}

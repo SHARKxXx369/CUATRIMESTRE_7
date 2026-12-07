@@ -1,0 +1,20 @@
+PLOP
+G F
+
+LOAD morph_+10.dat
+PANE
+OPER
+VISC 100000
+VPAR
+N 9
+
+ITER 300
+PACC
+t2.pol
+
+ASEQ 0 14 0.5
+INIT
+ASEQ 0 -4 -0.5
+PACC
+
+QUIT

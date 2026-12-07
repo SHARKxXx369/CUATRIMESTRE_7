@@ -1,0 +1,177 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,siunitx,booktabs,graphicx,float,caption}
+\sisetup{output-decimal-marker={.},group-separator={\,},per-mode=symbol,uncertainty-mode=separate}
+\usepackage{url}
+\graphicspath{{../datos/}{../datos/fotos/}{../analisis/figuras/}}
+\usepackage{subcaption}
+
+\begin{document}
+\begin{center}
+  \includegraphics[width=4.2cm]{logo_unaq.png}\par\medskip
+  {\LARGE Prueba de péndulo bifilar del SRA:\\[1mm] momento de inercia en guiñada\par}
+  \vspace{5mm}
+  {\large Universidad Aeronáutica en Querétaro\\ Subdirección de Investigación y Posgrado\par}
+  \vspace{3mm}
+  Dr. Antonio de Jesús Flores Moreno\par
+  \vspace{2mm}
+  {\small César Alejandro Duarte Sánchez · Alejandro Flores López · Ruben Torres\\
+  Brandon Emanuel Gómez Badillo · Leylani Alexandra Chávez Argüeyes\par}
+  \vspace{3mm}
+  Prueba: 13 de noviembre de 2026
+\end{center}
+\vspace{4mm}
+
+\section{Objetivo}
+Determinar el momento de inercia del SRA alrededor de su eje vertical ($I_{zz}$, guiñada)
+suspendiéndolo de dos hilos paralelos y midiendo el periodo de la oscilación torsional.
+
+\section{Montaje y datos}
+El avión se colgó del techo con dos hilos verticales sujetos al ala mediante eslingas
+triangulares (figura~\ref{fig:croquis}). Se hicieron cuatro pruebas, grabadas con dos teléfonos:
+uno al frente del avión y otro en el piso, mirando hacia arriba la luz de navegación de la punta
+de un botalón.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth,trim=300 230 300 280,clip]{croquis_dimensiones.jpeg}
+  \caption{Croquis del montaje (cotas en cm). Hilos de \SI{82.8}{cm} más eslingas de
+  \SI{22.3}{cm} (izq.) y \SI{20.2}{cm} (der.); separación entre hilos \SI{261}{cm}.}
+  \label{fig:croquis}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.55\textwidth}
+    \includegraphics[width=\textwidth]{foto1_vista_general_2026-11-12.jpeg}
+    \caption{Aeronave suspendida, vista general.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.42\textwidth}
+    \includegraphics[width=\textwidth]{foto2_nivelacion_ala_2026-11-12.jpeg}
+    \caption{Nivelación del ala ($0^\circ$) y un hilo de suspensión.}
+  \end{subfigure}\\[2mm]
+  \begin{subfigure}[b]{0.36\textwidth}
+    \includegraphics[width=\textwidth]{foto3_vista_lateral_2026-11-12.jpeg}
+    \caption{Vista lateral.}
+  \end{subfigure}\hspace{6mm}
+  \begin{subfigure}[b]{0.36\textwidth}
+    \includegraphics[width=\textwidth]{foto4_sujecion_eslingas_2026-11-13.jpeg}
+    \caption{Sujeción de las eslingas al ala.}
+  \end{subfigure}
+  \caption{Evidencia fotográfica del montaje (12 y 13 de noviembre de 2026).}
+  \label{fig:fotos}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Parámetros del cálculo.}
+\begin{tabular}{llr}
+\toprule
+Parámetro & Origen & Valor \\
+\midrule
+Masa $m$ & Suma de componentes (Excel) & \SI{166.95}{kg} \\
+Separación entre hilos $D$ & Croquis & \SI{2.61 \pm 0.01}{m} \\
+Longitud efectiva $L$ & $82.8+\tfrac{22.3+20.2}{2}$ cm & \SI{1.041 \pm 0.011}{m} \\
+Gravedad local $g$ & Querétaro, $\approx$\SI{1850}{m} s.n.m. & \SI{9.78}{m/s^2} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Nota sobre la masa.} La masa utilizada (\SI{166.95}{kg}) proviene de la hoja de pesos
+\path{Pesos_SRA_nov2026.xlsx}, que se toma como referencia para este reporte. Se consideran
+correctos los pesos registrados en ella y se supone que todos los componentes listados estaban
+instalados en la aeronave durante la prueba, sin gasolina. Si en el futuro se actualiza la masa,
+$I_{zz}$ se ajusta en la misma proporción (\SI{1}{kg} equivale a $\approx$\SI{1.6}{kg.m^2}).
+
+\section{Medición del periodo}
+El periodo se midió cuadro por cuadro en los videos (\SIrange{58.5}{60}{fps}, es decir
+$\approx$\SI{17}{ms} por cuadro):
+\begin{enumerate}
+  \item En cada cuadro se localizó el centroide de un marcador rojo: la luz de navegación
+        (cámara de abajo) o el cable rojo de la torreta (cámara de frente).
+  \item Cada máximo de la oscilación se ubicó en su cuadro y se refinó ajustando una parábola
+        a los $\pm 6$ cuadros vecinos, lo que da una resolución menor que un cuadro.
+        Se usaron las marcas de tiempo reales de cada cuadro del archivo MP4.
+  \item El periodo $T$ se obtuvo por regresión lineal de los tiempos de todos los máximos
+        ($t_n = T\,n + t_0$), y su incertidumbre, de los residuos.
+\end{enumerate}
+La cámara de abajo es la referencia: ve directamente el giro en guiñada y registra más
+periodos. La de frente sirvió como verificación (diferencias $\le$\SI{0.015}{s} en $T$, salvo
+en los videos de 10~s, que tienen solo 4 o 5 picos). Los dos teléfonos se sincronizaron por la
+hora de los archivos: la oscilación empieza al mismo tiempo en ambas grabaciones.
+
+\begin{table}[H]
+\centering
+\caption{Tiempo de los primeros 5 periodos y periodo medio (cámara de abajo).}
+\begin{tabular}{c c c c c c}
+\toprule
+Prueba & Cuadros (inicio $\to$ fin) & $t_{5T}$ [s] & Máximos & $T$ [s] & $I_{zz}$ [\si{kg.m^2}] \\
+\midrule
+1 & 3426 $\to$ 4024 & 9.947  & 33 & $1.9923 \pm 0.0009$ & $268.7 \pm 3.4$ \\
+2 & 3186 $\to$ 3787 & 10.017 & 30 & $1.9919 \pm 0.0006$ & $268.6 \pm 3.4$ \\
+3 & 1514 $\to$ 2113 & 10.010 & 11 & $2.0089 \pm 0.0015$ & $273.2 \pm 3.5$ \\
+4 & 404 $\to$ 1006  & 10.042 &  9 & $2.0105 \pm 0.0010$ & $273.6 \pm 3.5$ \\
+\midrule
+\multicolumn{4}{l}{Promedio de las 4 pruebas} & $2.001 \pm 0.005$ & $\mathbf{271.0 \pm 4.4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$t_{5T}$ es el tiempo entre el primer máximo limpio y el sexto. Es útil como verificación
+manual, pero el valor de $T$ de la regresión es más preciso porque usa todos los máximos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{senales_abajo.pdf}
+  \caption{Posición horizontal de la luz de navegación. Puntos: máximos detectados;
+  sombreado: primeros 5 periodos. Los valles faltan porque ahí la luz queda tapada.}
+\end{figure}
+
+\section{Cálculo}
+Para un péndulo bifilar con el centro de gravedad a la mitad de los hilos:
+\begin{equation}
+  I_{zz} = \frac{m\,g\,D^2\,T^2}{16\pi^2 L}
+\end{equation}
+Con los valores promedio:
+\[
+  I_{zz} = \frac{(166.95)(9.78)(2.61)^2(2.001)^2}{16\pi^2\,(1.041)} = \SI{271.0}{kg.m^2},
+  \qquad
+  k_z = \sqrt{I_{zz}/m} = \SI{1.27}{m}.
+\]
+Incertidumbre (propagación cuadrática):
+$\frac{u_I}{I} = \sqrt{\left(\frac{2u_D}{D}\right)^2 + \left(\frac{u_L}{L}\right)^2
++ \left(\frac{2u_T}{T}\right)^2} \approx \SI{1.6}{\percent}$.
+$u_L$ se tomó como la mitad de la diferencia entre las eslingas, $u_D$ como \SI{1}{cm},
+y $u_T$ como la desviación estándar entre las 4 pruebas. $L$ es la fuente dominante.
+
+\section{Conclusiones}
+\begin{itemize}
+  \item Los 5 periodos duraron entre \SI{9.95}{s} y \SI{10.04}{s} según la prueba. El periodo
+        torsional promedio es $T = \SI{2.001 \pm 0.005}{s}$.
+  \item El momento de inercia en guiñada del SRA es
+        $\boldsymbol{I_{zz} = \SI{271 \pm 4}{kg.m^2}}$ (radio de giro de \SI{1.27}{m}),
+        con \SI{166.95}{kg} de masa y sin combustible. La masa corresponde a la hoja de pesos de
+        referencia (sección 2). Como complemento, pesar la aeronave completa permitiría
+        confirmarla.
+  \item Las pruebas 3 y 4 dan un periodo \SI{0.9}{\%} mayor que las 1 y 2. La diferencia
+        supera la incertidumbre de cada prueba. Las causas posibles son la amplitud inicial,
+        un balanceo residual o un cambio en el montaje entre pruebas. Se reporta el promedio y
+        esa dispersión se incluye en la incertidumbre.
+  \item El modo torsional (\SI{2.00}{s}) quedó muy cerca del modo de columpio de los hilos,
+        $2\pi\sqrt{L/g} = \SI{2.05}{s}$. Por eso en la prueba 1 la amplitud baja y vuelve a
+        subir (intercambio de energía entre modos) y la cámara de frente ve una mezcla de ambos.
+        Para próximas pruebas conviene separar los modos, por ejemplo cambiando $D$, y soltar el
+        avión con un giro puro.
+  \item El cálculo supone que el centro de gravedad está a la mitad entre los hilos y que los
+        hilos están verticales. Las alturas al piso (\SI{146.8}{cm} y \SI{151.5}{cm}) indican
+        una inclinación de $\approx$\SI{1}{\degree}, cuyo efecto es despreciable. Conviene
+        confirmar la posición longitudinal del CG respecto a la línea de los hilos.
+\end{itemize}
+
+\paragraph{Archivos.} Videos en \path{videos_frente/} y \path{videos_abajo/}. Análisis
+reproducible en \path{analisis/pendulo_bifilar.py}, con resultados en \path{resultados.json}.
+
+\end{document}

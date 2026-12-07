@@ -1,0 +1,7 @@
+# Excluye resultados intermedios y artefactos generados
+03_Simulacion/resultados/
+03_Simulacion/bin/
+04_CAD/salida/
+__pycache__/
+.venv/
+01_Antecedentes/papers_grupo_morphing_wing/
