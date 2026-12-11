@@ -224,14 +224,15 @@ Responsable en la empresa (superior directo) / Laboratorios – UNAQ
 
 ### 9.2. Registro Fotográfico
 
-* **Figura 9.1:** *Interior de la consola de control mostrando la fuente secundaria de $\pm 12\text{ V}$ y la fuente principal de $0-12\text{ V}$.*  
-  `[ Insertar Fotografía del Interior de la Consola ]`
+**Figura 9.1:** *Consola de control CM14 abierta durante la inspección.*
 
-* **Figura 9.2:** *Vista de la ECU sellada detallando los tornillos ocultos de fábrica.*  
-  `[ Insertar Fotografía de la ECU y Caja Concentradora ]`
+![Consola CM14](latex/img/cm14_consola.jpg)
 
-* **Figura 9.3:** *Detalle del O-ring desgastado en el inlet ($9.5\text{ cm} \times 3\text{ mm}$).*  
-  `[ Insertar Fotografía del O-ring ]`
+**Figura 9.2:** *Tarjeta electrónica de la consola.*
+
+![Tarjeta de la consola](latex/img/cm14_tarjeta.jpg)
+
+No se cuenta con fotografías de la ECU sellada ni del O-ring del *inlet*.
 
 ---
 *Documento preparado para el seguimiento de Estadías Profesionales – Universidad Aeronáutica en Querétaro (UNAQ).*
