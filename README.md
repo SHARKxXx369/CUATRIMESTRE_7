@@ -14,6 +14,7 @@ PCB, datos de prueba y documentación. Cada carpeta tiene su propio `README.md` 
 | [`Banco_de_Pruebas_Brushless/`](Banco_de_Pruebas_Brushless/) | Banco de pruebas para caracterizar palas con motor brushless: firmware ESP32 con núcleo común (Arduino, ESP-IDF y SITL), página web, estructura imprimible y reporte técnico. |
 | [`Banco_de_Pruebas_FAM/07_Pendulo_Bifilar_SRA/`](Banco_de_Pruebas_FAM/07_Pendulo_Bifilar_SRA/) | Prueba de péndulo bifilar para el momento de inercia en guiñada de la aeronave SRA (Izz = 271.0 ± 4.4 kg·m²): script de análisis de video, resultados, fotos y reporte técnico. |
 | [`Morphing_Foil/`](Morphing_Foil/) | Ala morfante (FishBAC con tendones) para el Bixler 3, proyecto del grupo *Morphing Wing* de Giovanni Vidal Flores: antecedentes, diseño preliminar, simulación XFOIL y CAD paramétrico. |
+| [`Estadías/recursos/siguiente_generacion/`](Estadías/recursos/siguiente_generacion/) | Guías para la siguiente generación de estadías (IECSA e IDMA): por dónde empezar, ruta de aprendizaje, ROS 2 y EdgeTX. |
 | [`Microturbina_CM14/`](Microturbina_CM14/) | Reporte técnico de inspección y diagnóstico eléctrico de la microturbina Armfield CM14. |
 
 ## Qué no está en este repositorio
